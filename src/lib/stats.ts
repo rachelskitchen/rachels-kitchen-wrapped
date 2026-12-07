@@ -36,11 +36,22 @@ const DISH_KEYWORDS = [
   "salad", "wrap", "sandwich", "bowl", "burrito", "smoothie", "burger",
   "scramble", "pasta", "panini", "quesadilla", "platter", "melt", "club",
   "omelet", "latte", "parfait", "oatmeal", "pancake", "waffle", "toast",
+  "tea", "lemonade", "coffee", "fountain drink", "juice", "soda", "cookie",
+  "brownie",
 ];
+
+// A size label like "Medium (16 oz)" is a modifier on whatever drink it rode
+// in with, never an order on its own — it should never win "favorite item",
+// even when nothing else on that ticket matches a dish keyword.
+const SIZE_LABEL_PATTERN = /^(mini|small|medium|regular|large|x-?large)\s*\(/i;
 
 function looksLikeDish(name: string): boolean {
   const lower = name.toLowerCase();
   return DISH_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
+function isSizeLabel(name: string): boolean {
+  return SIZE_LABEL_PATTERN.test(name.trim());
 }
 
 // Online orders are logged in ALL CAPS while in-store orders use Title
@@ -129,7 +140,9 @@ export async function getMemberWrapped(email: string): Promise<MemberWrapped | n
         );
         countItem(mainItem.itemName);
       } else {
-        for (const p of ticket.items) countItem(p.itemName);
+        for (const p of ticket.items) {
+          if (!isSizeLabel(p.itemName)) countItem(p.itemName);
+        }
       }
     }
   }
