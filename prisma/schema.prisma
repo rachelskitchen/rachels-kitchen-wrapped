@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// One row per line item from the Como purchase history export.
+// Several rows share the same ticket (date + location + email), each
+// repeating that ticket's total in ticketSales.
+model Purchase {
+  id             Int      @id @default(autoincrement())
+  firstName      String
+  lastName       String
+  phone          String
+  email          String
+  ticketDate     DateTime
+  location       String
+  itemCode       String
+  itemName       String
+  itemPrice      Float
+  itemDiscount   Float
+  ticketSales    Float
+
+  @@index([email])
+}

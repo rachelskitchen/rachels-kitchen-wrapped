@@ -1,0 +1,113 @@
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+// The purchase export logs the same physical restaurant under different
+// names depending on whether the order was placed in-store or online.
+// This maps every variant down to one display name.
+const LOCATION_DISPLAY_NAMES: Record<string, string> = {
+  "The Star": "The Star",
+  "Rachel's Kitchen at the Star (Online)": "The Star",
+  "The District": "The District",
+  "Rachel's Kitchen at The District (Online)": "The District",
+  "The Trails": "The Trails",
+  "Rachel's Kitchen at the Trails (Online)": "The Trails",
+  "Hualapai": "Hualapai",
+  "Rachel's Kitchen on Hualapai (Online)": "Hualapai",
+  "Centennial Hills": "Centennial Hills",
+  "Rachel's Kitchen at the Centennial Hills (Online)": "Centennial Hills",
+  "Town Square": "Town Square",
+  "Rachel's Kitchen at Town Square (Online)": "Town Square",
+  "Rachel's Kitchen Express on Sunset": "Sunset",
+  "Rachel's Kitchen Express on Sunset (Online)": "Sunset",
+  "McCarran International Airport Terminal 1 - D Gates": "The Airport",
+};
+
+function displayLocation(raw: string): string {
+  return LOCATION_DISPLAY_NAMES[raw] ?? raw.replace(/\s*\(Online\)\s*$/i, "");
+}
+
+// Online orders are logged in ALL CAPS while in-store orders use Title
+// Case. Same item, different casing — normalize so they count together.
+function normalizeItemKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+function toTitleCase(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export type MemberWrapped = {
+  firstName: string;
+  email: string;
+  totalSpent: number;
+  visitCount: number;
+  avgPerVisit: number;
+  favoriteItem: string;
+  topItems: { name: string; count: number }[];
+  favoriteLocation: string;
+  locationsVisited: number;
+  firstVisit: Date;
+  lastVisit: Date;
+};
+
+export async function getMemberWrapped(email: string): Promise<MemberWrapped | null> {
+  const purchases = await prisma.purchase.findMany({
+    where: { email: email.trim().toLowerCase() },
+    orderBy: { ticketDate: "asc" },
+  });
+
+  if (purchases.length === 0) return null;
+
+  // Each ticket (one visit) repeats its total across every line item it
+  // contains, so dedupe on date + location + total to approximate visits.
+  const ticketKeys = new Set<string>();
+  const ticketTotals = new Map<string, number>();
+  for (const p of purchases) {
+    const key = `${p.ticketDate.toISOString().slice(0, 10)}|${p.location}|${p.ticketSales}`;
+    ticketKeys.add(key);
+    ticketTotals.set(key, p.ticketSales);
+  }
+
+  const totalSpent = [...ticketTotals.values()].reduce((sum, v) => sum + v, 0);
+  const visitCount = ticketKeys.size;
+
+  const itemCounts = new Map<string, { display: string; count: number }>();
+  for (const p of purchases) {
+    const key = normalizeItemKey(p.itemName);
+    const existing = itemCounts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      itemCounts.set(key, { display: toTitleCase(p.itemName), count: 1 });
+    }
+  }
+  const topItems = [...itemCounts.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+    .map((i) => ({ name: i.display, count: i.count }));
+
+  const locationVisits = new Map<string, number>();
+  for (const key of ticketKeys) {
+    const location = key.split("|")[1];
+    const display = displayLocation(location);
+    locationVisits.set(display, (locationVisits.get(display) ?? 0) + 1);
+  }
+  const [favoriteLocation] = [...locationVisits.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  return {
+    firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
+    email: purchases[0].email,
+    totalSpent,
+    visitCount,
+    avgPerVisit: visitCount > 0 ? totalSpent / visitCount : 0,
+    favoriteItem: topItems[0]?.name ?? "—",
+    topItems,
+    favoriteLocation,
+    locationsVisited: locationVisits.size,
+    firstVisit: purchases[0].ticketDate,
+    lastVisit: purchases[purchases.length - 1].ticketDate,
+  };
+}
