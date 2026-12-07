@@ -62,26 +62,38 @@ export async function getMemberWrapped(email: string): Promise<MemberWrapped | n
   if (purchases.length === 0) return null;
 
   // Each ticket (one visit) repeats its total across every line item it
-  // contains, so dedupe on date + location + total to approximate visits.
-  const ticketKeys = new Set<string>();
-  const ticketTotals = new Map<string, number>();
+  // contains, so group by date + location + total to approximate a visit.
+  type Ticket = { location: string; total: number; items: (typeof purchases)[number][] };
+  const tickets = new Map<string, Ticket>();
   for (const p of purchases) {
     const key = `${p.ticketDate.toISOString().slice(0, 10)}|${p.location}|${p.ticketSales}`;
-    ticketKeys.add(key);
-    ticketTotals.set(key, p.ticketSales);
+    const ticket = tickets.get(key);
+    if (ticket) {
+      ticket.items.push(p);
+    } else {
+      tickets.set(key, { location: p.location, total: p.ticketSales, items: [p] });
+    }
   }
 
-  const totalSpent = [...ticketTotals.values()].reduce((sum, v) => sum + v, 0);
-  const visitCount = ticketKeys.size;
+  const totalSpent = [...tickets.values()].reduce((sum, t) => sum + t.total, 0);
+  const visitCount = tickets.size;
 
+  // Build-your-own items (salads, bowls) log every ingredient as its own
+  // line, which would drown out the actual dish. A dish's real value is
+  // usually in its price, except when it was redeemed free via rewards,
+  // where the value shows up as a discount instead — so rank each line by
+  // whichever of the two is bigger, and only count the top line per ticket.
   const itemCounts = new Map<string, { display: string; count: number }>();
-  for (const p of purchases) {
-    const key = normalizeItemKey(p.itemName);
+  for (const ticket of tickets.values()) {
+    const mainItem = ticket.items.reduce((best, p) =>
+      Math.max(p.itemPrice, p.itemDiscount) > Math.max(best.itemPrice, best.itemDiscount) ? p : best
+    );
+    const key = normalizeItemKey(mainItem.itemName);
     const existing = itemCounts.get(key);
     if (existing) {
       existing.count += 1;
     } else {
-      itemCounts.set(key, { display: toTitleCase(p.itemName), count: 1 });
+      itemCounts.set(key, { display: toTitleCase(mainItem.itemName), count: 1 });
     }
   }
   const topItems = [...itemCounts.values()]
@@ -90,9 +102,8 @@ export async function getMemberWrapped(email: string): Promise<MemberWrapped | n
     .map((i) => ({ name: i.display, count: i.count }));
 
   const locationVisits = new Map<string, number>();
-  for (const key of ticketKeys) {
-    const location = key.split("|")[1];
-    const display = displayLocation(location);
+  for (const ticket of tickets.values()) {
+    const display = displayLocation(ticket.location);
     locationVisits.set(display, (locationVisits.get(display) ?? 0) + 1);
   }
   const [favoriteLocation] = [...locationVisits.entries()].sort((a, b) => b[1] - a[1])[0];
