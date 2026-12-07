@@ -4,11 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:import": "tsx prisma/import-csv.ts"
   },
   "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21",
     "@prisma/client": "^6.19.3",
     "csv-parse": "^7.0.3",
     "next": "16.5.1",
