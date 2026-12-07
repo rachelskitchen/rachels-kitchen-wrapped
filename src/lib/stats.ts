@@ -27,6 +27,22 @@ function displayLocation(raw: string): string {
   return LOCATION_DISPLAY_NAMES[raw] ?? raw.replace(/\s*\(Online\)\s*$/i, "");
 }
 
+// Without a price per line, there's no way to rank a ticket's items by
+// value, so for build-your-own orders (salads, bowls) we look for a line
+// that names an actual dish (it's almost always listed alongside its
+// ingredients) rather than treating every ingredient as equally likely to
+// be "the order."
+const DISH_KEYWORDS = [
+  "salad", "wrap", "sandwich", "bowl", "burrito", "smoothie", "burger",
+  "scramble", "pasta", "panini", "quesadilla", "platter", "melt", "club",
+  "omelet", "latte", "parfait", "oatmeal", "pancake", "waffle", "toast",
+];
+
+function looksLikeDish(name: string): boolean {
+  const lower = name.toLowerCase();
+  return DISH_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
 // Online orders are logged in ALL CAPS while in-store orders use Title
 // Case. Same item, different casing — normalize so they count together.
 function normalizeItemKey(name: string): string {
@@ -36,7 +52,7 @@ function normalizeItemKey(name: string): string {
 function toTitleCase(name: string): string {
   return name
     .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+    .replace(/(?<!['’])\b\w/g, (c) => c.toUpperCase());
 }
 
 export type MemberWrapped = {
@@ -106,7 +122,15 @@ export async function getMemberWrapped(email: string): Promise<MemberWrapped | n
       );
       countItem(mainItem.itemName);
     } else {
-      for (const p of ticket.items) countItem(p.itemName);
+      const dishCandidates = ticket.items.filter((p) => looksLikeDish(p.itemName));
+      if (dishCandidates.length > 0) {
+        const mainItem = dishCandidates.reduce((best, p) =>
+          p.itemName.length > best.itemName.length ? p : best
+        );
+        countItem(mainItem.itemName);
+      } else {
+        for (const p of ticket.items) countItem(p.itemName);
+      }
     }
   }
   const topItems = [...itemCounts.values()]
