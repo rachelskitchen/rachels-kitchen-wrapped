@@ -13,26 +13,41 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. Needs a `DATABASE_URL` (and `DATABASE_URL_UNPOOLED`)
+pointing at the Neon Postgres database — see `.env` (gitignored; pull the
+values from the Neon dashboard or `neon deploy`).
 
 ## The data
 
-Purchase history comes from a one-time CSV export (Como loyalty platform —
-"Item Sales" report), loaded into a local SQLite database. To reload it with
-a fresh export:
+Purchase history has come from two different exports so far — only load the
+one that matches your current data, not both:
+
+- `prisma/import-csv.ts` — the Como "Item Sales" CSV report (has item-level
+  price/discount, but only includes purchases with a member attached — no
+  location info for guest sales).
+- `prisma/import-xlsx.ts` — the "data_explorer purchase" spreadsheet export
+  (every row has a member, but no item price/discount, and location has to be
+  resolved from a Location ID — see the mapping table in that file).
+
+Both wipe the existing purchase data and replace it, so a database only ever
+holds one export's worth of history.
 
 ```bash
-npx prisma db push          # (re)create the database from the schema
-npx tsx prisma/import-csv.ts "<path to the CSV file>"
+npx prisma db push                              # sync the database to the schema
+npx tsx prisma/import-xlsx.ts "<path to file>"  # or import-csv.ts for that format
 ```
-
-Rows with no member email attached (guest/cash sales) are skipped, since
-there's no one to attribute them to.
 
 ## Known data quirks
 
 - Online orders are logged in ALL CAPS, in-store orders in Title Case — the
   stats code normalizes these so they count as the same item.
 - Build-your-own items (like salads) log every ingredient as its own line
-  item, so "favorite item" can sometimes surface an ingredient (e.g.
-  "Avocado") rather than the dish itself.
+  item. When item prices are available, "favorite item" uses the highest-
+  priced line per visit to find the actual dish ordered; without prices
+  (the xlsx export), it falls back to counting every line, so an ingredient
+  can occasionally outrank the dish itself.
+- The xlsx export tags some locations `[NOT TO BE BILLED]` — that's just an
+  internal note about avoiding double-billing between online ordering and the
+  physical location, not test data, so those purchases are counted normally.
+- A handful of xlsx rows (location ID `123`, a handful of rows) couldn't be
+  matched to a known location and are labeled "Other".

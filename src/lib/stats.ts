@@ -79,21 +79,34 @@ export async function getMemberWrapped(email: string): Promise<MemberWrapped | n
   const visitCount = tickets.size;
 
   // Build-your-own items (salads, bowls) log every ingredient as its own
-  // line, which would drown out the actual dish. A dish's real value is
-  // usually in its price, except when it was redeemed free via rewards,
-  // where the value shows up as a discount instead — so rank each line by
-  // whichever of the two is bigger, and only count the top line per ticket.
+  // line, which would drown out the actual dish. Where we have a price per
+  // line, a dish's real value is usually in its price — except when it was
+  // redeemed free via rewards, where the value shows up as a discount
+  // instead — so rank each line by whichever of the two is bigger, and only
+  // count the top line per ticket. Some exports don't include item-level
+  // pricing at all; when a ticket has no price signal to rank by, count
+  // every line instead of guessing which one was the "real" item.
   const itemCounts = new Map<string, { display: string; count: number }>();
-  for (const ticket of tickets.values()) {
-    const mainItem = ticket.items.reduce((best, p) =>
-      Math.max(p.itemPrice, p.itemDiscount) > Math.max(best.itemPrice, best.itemDiscount) ? p : best
-    );
-    const key = normalizeItemKey(mainItem.itemName);
+  const countItem = (name: string) => {
+    const key = normalizeItemKey(name);
     const existing = itemCounts.get(key);
     if (existing) {
       existing.count += 1;
     } else {
-      itemCounts.set(key, { display: toTitleCase(mainItem.itemName), count: 1 });
+      itemCounts.set(key, { display: toTitleCase(name), count: 1 });
+    }
+  };
+  for (const ticket of tickets.values()) {
+    const hasPriceSignal = ticket.items.some((p) => (p.itemPrice ?? 0) > 0 || (p.itemDiscount ?? 0) > 0);
+    if (hasPriceSignal) {
+      const mainItem = ticket.items.reduce((best, p) =>
+        Math.max(p.itemPrice ?? 0, p.itemDiscount ?? 0) > Math.max(best.itemPrice ?? 0, best.itemDiscount ?? 0)
+          ? p
+          : best
+      );
+      countItem(mainItem.itemName);
+    } else {
+      for (const p of ticket.items) countItem(p.itemName);
     }
   }
   const topItems = [...itemCounts.values()]

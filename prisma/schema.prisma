@@ -8,9 +8,10 @@ datasource db {
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
-// One row per line item from the Como purchase history export.
-// Several rows share the same ticket (date + location + email), each
-// repeating that ticket's total in ticketSales.
+// One row per line item from a purchase history export. Several rows share
+// the same ticket (date + location + email), each repeating that ticket's
+// total in ticketSales. Not every export includes itemCode/itemPrice/
+// itemDiscount, so those are optional.
 model Purchase {
   id             Int      @id @default(autoincrement())
   firstName      String
@@ -19,10 +20,10 @@ model Purchase {
   email          String
   ticketDate     DateTime
   location       String
-  itemCode       String
+  itemCode       String?
   itemName       String
-  itemPrice      Float
-  itemDiscount   Float
+  itemPrice      Float?
+  itemDiscount   Float?
   ticketSales    Float
 
   @@index([email])
