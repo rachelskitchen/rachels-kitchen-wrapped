@@ -82,17 +82,12 @@ export type MemberWrapped = {
   lastVisit: Date;
 };
 
-export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrapped | null> {
-  const purchases = await prisma.purchase.findMany({
-    where: { comoMemberId: comoMemberId.trim() },
-    orderBy: { ticketDate: "asc" },
-  });
+type Purchase = Awaited<ReturnType<typeof prisma.purchase.findMany>>[number];
+type Ticket = { location: string; total: number; items: Purchase[] };
 
-  if (purchases.length === 0) return null;
-
+function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
   // Each ticket (one visit) repeats its total across every line item it
   // contains, so group by date + location + total to approximate a visit.
-  type Ticket = { location: string; total: number; items: (typeof purchases)[number][] };
   const tickets = new Map<string, Ticket>();
   for (const p of purchases) {
     const key = `${p.ticketDate.toISOString().slice(0, 10)}|${p.location}|${p.ticketSales}`;
@@ -103,18 +98,18 @@ export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrap
       tickets.set(key, { location: p.location, total: p.ticketSales, items: [p] });
     }
   }
+  return tickets;
+}
 
-  const totalSpent = [...tickets.values()].reduce((sum, t) => sum + t.total, 0);
-  const visitCount = tickets.size;
-
-  // Build-your-own items (salads, bowls) log every ingredient as its own
-  // line, which would drown out the actual dish. Where we have a price per
-  // line, a dish's real value is usually in its price — except when it was
-  // redeemed free via rewards, where the value shows up as a discount
-  // instead — so rank each line by whichever of the two is bigger, and only
-  // count the top line per ticket. Some exports don't include item-level
-  // pricing at all; when a ticket has no price signal to rank by, count
-  // every line instead of guessing which one was the "real" item.
+// Build-your-own items (salads, bowls) log every ingredient as its own
+// line, which would drown out the actual dish. Where we have a price per
+// line, a dish's real value is usually in its price — except when it was
+// redeemed free via rewards, where the value shows up as a discount
+// instead — so rank each line by whichever of the two is bigger, and only
+// count the top line per ticket. Some exports don't include item-level
+// pricing at all; when a ticket has no price signal to rank by, count
+// every line instead of guessing which one was the "real" item.
+function countItems(tickets: Map<string, Ticket>): Map<string, { display: string; count: number }> {
   const itemCounts = new Map<string, { display: string; count: number }>();
   const countItem = (name: string) => {
     const key = normalizeItemKey(name);
@@ -148,6 +143,22 @@ export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrap
       }
     }
   }
+  return itemCounts;
+}
+
+export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrapped | null> {
+  const purchases = await prisma.purchase.findMany({
+    where: { comoMemberId: comoMemberId.trim() },
+    orderBy: { ticketDate: "asc" },
+  });
+
+  if (purchases.length === 0) return null;
+
+  const tickets = buildTickets(purchases);
+  const totalSpent = [...tickets.values()].reduce((sum, t) => sum + t.total, 0);
+  const visitCount = tickets.size;
+
+  const itemCounts = countItems(tickets);
   const topItems = [...itemCounts.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, 3)
@@ -178,4 +189,28 @@ export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrap
     firstVisit: purchases[0].ticketDate,
     lastVisit: purchases[purchases.length - 1].ticketDate,
   };
+}
+
+export type CollageItem = { name: string; count: number; image: string };
+
+// Every item a member has ordered that we have a real photo for, ranked by
+// how often they ordered it — items with no matching menu photo are left
+// out entirely, since there's nothing to put in the collage for them.
+export async function getMemberCollageItems(comoMemberId: string, limit = 9): Promise<CollageItem[]> {
+  const purchases = await prisma.purchase.findMany({
+    where: { comoMemberId: comoMemberId.trim() },
+    orderBy: { ticketDate: "asc" },
+  });
+  if (purchases.length === 0) return [];
+
+  const tickets = buildTickets(purchases);
+  const itemCounts = countItems(tickets);
+
+  const withImages: CollageItem[] = [];
+  for (const { display, count } of itemCounts.values()) {
+    const image = findMenuImage(display);
+    if (image) withImages.push({ name: display, count, image });
+  }
+
+  return withImages.sort((a, b) => b.count - a.count).slice(0, limit);
 }

@@ -48,6 +48,23 @@ added), backfill it separately:
 npx tsx prisma/backfill-como-member-id.ts "<path to Member IDs file>"
 ```
 
+## Email campaign images
+
+Como email campaigns can show a different image per recipient via a "Dynamic
+Url" field, which Como fetches at send time. Two endpoints serve that:
+
+- `/api/favorite-item-photo?member=<Como Member ID>` — redirects to a static
+  photo of the member's single favorite item.
+- `/api/go-to-order-collage?member=<Como Member ID>` — renders a one-off
+  banner image (600×350) per member: a cloud of their own order photos sized
+  by how often they ordered each one, captioned with their favorite item so
+  the wording always matches whichever photo is biggest. Built with
+  `next/og`'s `ImageResponse`; photos and fonts are read straight off disk
+  and inlined, since `ImageResponse` can't fetch image URLs back from its own
+  host (Next's SSRF guard blocks that).
+
+Both fall back to the logo when the member isn't found.
+
 ## Known data quirks
 
 - Online orders are logged in ALL CAPS, in-store orders in Title Case — the
