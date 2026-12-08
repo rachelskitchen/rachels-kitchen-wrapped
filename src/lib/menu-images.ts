@@ -1,0 +1,95 @@
+// Real photos for menu items, pulled from rachelskitchen.com/menu/ and saved
+// locally in public/menu-images (many menu items share a generic placeholder
+// photo on the site instead of their own — those are left out here, since a
+// wrong or generic photo is worse than no photo).
+const MENU_IMAGES: { name: string; file: string }[] = [
+  { name: "Breakfast Burritos", file: "breakfast-burritos.jpg" },
+  { name: "Breakfast Wrap", file: "breakfast-wrap.jpg" },
+  { name: "The Favorite", file: "the-favorite.jpg" },
+  { name: "Protein Lover's Scramble", file: "protein-lover-s-scramble.jpg" },
+  { name: "Two Eggs With Bacon", file: "two-eggs-with-bacon.jpg" },
+  { name: "Create your Own Omelet", file: "create-your-own-omelet.jpg" },
+  { name: "Avocado Toast", file: "avocado-toast.jpg" },
+  { name: "Buttermilk Pancakes", file: "buttermilk-pancakes.jpg" },
+  { name: "French Toast", file: "french-toast.jpg" },
+  { name: "Old-Fashioned Oatmeal", file: "old-fashioned-oatmeal.jpg" },
+  { name: "Steel-Cut Oatmeal", file: "steel-cut-oatmeal.jpg" },
+  { name: "Chopped Salad", file: "chopped-salad.jpg" },
+  { name: "Cobb Salad", file: "cobb-salad.jpg" },
+  { name: "Grilled Vegetable & Chicken Salad", file: "grilled-vegetable-chicken-salad.jpg" },
+  { name: "Caesar Salad", file: "caesar-salad.jpg" },
+  { name: "Chinese Chicken Salad", file: "chinese-chicken-salad.jpg" },
+  { name: "Albacore Tuna Salad", file: "albacore-tuna-salad.jpg" },
+  { name: "Spinach Salad", file: "spinach-salad.jpg" },
+  { name: "Arugula Pear Salad", file: "arugula-pear-salad.jpg" },
+  { name: "Smoked Turkey & Avocado Sandwich", file: "smoked-turkey-avocado-sandwich.jpg" },
+  { name: "Rachel's Chicken Salad Sandwich", file: "rachel-s-chicken-salad-sandwich.jpg" },
+  { name: "Turkey Club", file: "turkey-club.jpg" },
+  { name: "Vegetarian Sandwich", file: "vegetarian-sandwich.jpg" },
+  { name: "440 Sandwich", file: "440-sandwich.jpg" },
+  { name: "Ultimate Grilled Cheese", file: "ultimate-grilled-cheese.jpg" },
+  { name: "Albacore Tuna Salad Sandwich", file: "albacore-tuna-salad-sandwich.jpg" },
+  { name: "Chicken Caesar Wrap", file: "chicken-caesar-wrap.jpg" },
+  { name: "Albacore Tuna Wrap", file: "albacore-tuna-wrap.jpg" },
+  { name: "Chicken Tender Wrap", file: "chicken-tender-wrap.jpg" },
+  { name: "BBQ Chicken Wrap", file: "bbq-chicken-wrap.jpg" },
+  { name: "Traditional Tomato Basil", file: "traditional-tomato-basil.jpg" },
+  { name: "Signature Pasta", file: "signature-pasta.jpg" },
+  { name: "Ryan's Pesto Pasta", file: "ryan-s-pesto-pasta.jpg" },
+  { name: "Fettuccine Alfredo", file: "fettuccine-alfredo.jpg" },
+  { name: "Rachel's Mac & Cheese", file: "rachel-s-mac-cheese.jpg" },
+  { name: "Energizer Juice", file: "energizer-juice.jpg" },
+  { name: "Popeye's Secret Juice", file: "popeye-s-secret-juice.jpg" },
+  { name: "Sweet Greens Juice", file: "sweet-greens-juice.jpg" },
+  { name: "Immune Booster Juice", file: "immune-booster-juice.jpg" },
+  { name: "Carrot Juice", file: "carrot-juice.jpg" },
+  { name: "Watermelon Juice", file: "watermelon-juice.jpg" },
+  { name: "Hawaiian Bliss Smoothie", file: "hawaiian-bliss-smoothie.jpg" },
+  { name: "Sunrise Smoothie", file: "sunrise-smoothie.jpg" },
+  { name: "Açaí Berry Smoothie", file: "a-a-berry-smoothie.jpg" },
+  { name: "The Green Smoothie", file: "the-green-smoothie.jpg" },
+  { name: "Peanut Butter Blast", file: "peanut-butter-blast.jpg" },
+  { name: "The Wilshire Smoothie", file: "the-wilshire-smoothie.jpg" },
+  { name: "Peachberry Smoothie", file: "peachberry-smoothie.jpg" },
+  { name: "Berry Mania Smoothie", file: "berry-mania-smoothie.jpg" },
+  { name: "Incredible Hulk Smoothie", file: "incredible-hulk-smoothie.jpg" },
+  { name: "Orange Juice", file: "orange-juice.jpg" },
+];
+
+const STOPWORDS = new Set(["the", "a", "of", "with", "and", "your", "own", "create"]);
+
+function tokens(name: string): string[] {
+  return name
+    .toLowerCase()
+    .replace(/['’]s\b/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((w) => !STOPWORDS.has(w))
+    .map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+}
+
+const MENU_IMAGE_TOKENS = MENU_IMAGES.map((entry) => ({
+  ...entry,
+  tokens: tokens(entry.name),
+}));
+
+// Purchase item names rarely match a menu item's name exactly (extra
+// descriptive words, different word order), so this scores each known menu
+// photo by what fraction of ITS words show up in the purchase item's name,
+// and only accepts a match once most of those words are present.
+export function findMenuImage(itemName: string): string | null {
+  const itemTokens = new Set(tokens(itemName));
+  if (itemTokens.size === 0) return null;
+
+  let best: { file: string; score: number } | null = null;
+  for (const entry of MENU_IMAGE_TOKENS) {
+    if (entry.tokens.length === 0) continue;
+    const overlap = entry.tokens.filter((t) => itemTokens.has(t)).length;
+    const score = overlap / entry.tokens.length;
+    if (score >= 0.75 && (!best || score > best.score)) {
+      best = { file: entry.file, score };
+    }
+  }
+  return best ? `/menu-images/${best.file}` : null;
+}

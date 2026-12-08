@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { findMenuImage } from "./menu-images";
 
 const prisma = new PrismaClient();
 
@@ -73,6 +74,7 @@ export type MemberWrapped = {
   visitCount: number;
   avgPerVisit: number;
   favoriteItem: string;
+  favoriteItemImage: string | null;
   topItems: { name: string; count: number }[];
   favoriteLocation: string;
   locationsVisited: number;
@@ -169,6 +171,7 @@ export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrap
     visitCount,
     avgPerVisit: visitCount > 0 ? totalSpent / visitCount : 0,
     favoriteItem: topItems[0]?.name ?? "—",
+    favoriteItemImage: topItems[0] ? findMenuImage(topItems[0].name) : null,
     topItems,
     favoriteLocation,
     locationsVisited: locationVisits.size,

@@ -60,8 +60,17 @@ export default async function MemberOfferPage({
         </div>
       </div>
 
-      <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
+      <section className="flex flex-col items-center gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
         <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your go-to order</p>
+        {wrapped.favoriteItemImage && (
+          <Image
+            src={wrapped.favoriteItemImage}
+            alt={wrapped.favoriteItem}
+            width={160}
+            height={160}
+            className="my-2 h-40 w-40 rounded-2xl object-cover"
+          />
+        )}
         <p className="text-2xl font-bold text-accent">{wrapped.favoriteItem}</p>
         {wrapped.topItems.length > 1 && (
           <p className="mt-2 text-sm text-white/70">
