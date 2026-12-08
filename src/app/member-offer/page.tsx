@@ -95,6 +95,11 @@ export default async function MemberOfferPage({
                 .join(", ")}
             </p>
           )}
+          {wrapped.popularWithFans && (
+            <p className="mt-2 text-sm text-white/70">
+              Popular with other {wrapped.favoriteItem} fans: {wrapped.popularWithFans.join(", ")}
+            </p>
+          )}
         </div>
       </section>
 

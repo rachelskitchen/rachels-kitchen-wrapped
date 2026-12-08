@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { findMenuImage } from "./menu-images";
+import itemRecommendations from "./item-recommendations.json";
 
 const prisma = new PrismaClient();
 
@@ -78,13 +79,19 @@ export type MemberWrapped = {
   favoriteLocation: string;
   locationsVisited: number;
   locationStyle: string;
+  // Precomputed (see prisma/generate-item-recommendations.ts), not live —
+  // only set for favorites with enough members behind them to mean
+  // something, and deliberately phrased as "popular with fans of X," not
+  // "customers like you," since a real personalized signal isn't there in
+  // this data.
+  popularWithFans: string[] | null;
   lastVisit: Date;
 };
 
-type Purchase = Awaited<ReturnType<typeof prisma.purchase.findMany>>[number];
-type Ticket = { location: string; total: number; items: Purchase[] };
+export type Purchase = Awaited<ReturnType<typeof prisma.purchase.findMany>>[number];
+export type Ticket = { location: string; total: number; items: Purchase[] };
 
-function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
+export function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
   // Each ticket (one visit) repeats its total across every line item it
   // contains, so group by date + location + total to approximate a visit.
   const tickets = new Map<string, Ticket>();
@@ -108,7 +115,7 @@ function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
 // count the top line per ticket. Some exports don't include item-level
 // pricing at all; when a ticket has no price signal to rank by, count
 // every line instead of guessing which one was the "real" item.
-function countItems(tickets: Map<string, Ticket>): Map<string, { display: string; count: number }> {
+export function countItems(tickets: Map<string, Ticket>): Map<string, { display: string; count: number }> {
   const itemCounts = new Map<string, { display: string; count: number }>();
   const countItem = (name: string) => {
     const key = normalizeItemKey(name);
@@ -194,6 +201,9 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     // a single real location (ignoring the "Other" catch-all) means they've
     // never branched out, anything more makes them an Explorer.
     locationStyle: locationVisits.size <= 1 ? "One-Location Loyalist" : "Explorer",
+    popularWithFans: topItems[0]
+      ? ((itemRecommendations as Record<string, string[]>)[normalizeItemKey(topItems[0].name)] ?? null)
+      : null,
     lastVisit: purchases[purchases.length - 1].ticketDate,
   };
 }
