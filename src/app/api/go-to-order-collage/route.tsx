@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 import { getMemberWrapped, getMemberCollageItems } from "@/lib/stats";
 import { layoutCollage } from "@/lib/collage-layout";
 
@@ -54,6 +55,26 @@ async function loadImageDataUri(publicRelativePath: string, mime: string): Promi
   return uri;
 }
 
+// ImageResponse only ever outputs PNG, which is a poor fit for a canvas
+// that's mostly photographic tiles — re-encoding as JPEG cuts file size by
+// roughly 5-10x with no visible quality loss here (the canvas is fully
+// opaque, so there's no transparency to lose). The Cache-Control header
+// lets Vercel's edge serve the same member's image from cache instead of
+// re-rendering (DB query + font load + Satori + encode) on every single
+// email open — without it, every open was a full cold regeneration, which
+// is almost certainly why slower clients (and Outlook's own image fetch,
+// which appears to give up sooner than mobile mail apps) were struggling.
+async function toCachedJpegResponse(imageResponse: ImageResponse) {
+  const pngBuffer = Buffer.from(await imageResponse.arrayBuffer());
+  const jpegBuffer = await sharp(pngBuffer).jpeg({ quality: 82 }).toBuffer();
+  return new Response(new Uint8Array(jpegBuffer), {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+    },
+  });
+}
+
 export async function GET(request: NextRequest) {
   const member = request.nextUrl.searchParams.get("member")?.trim();
   const fonts = await loadFonts();
@@ -63,7 +84,7 @@ export async function GET(request: NextRequest) {
 
   if (!wrapped || items.length === 0) {
     const logo = await loadImageDataUri("rk-logo.png", "image/png");
-    return new ImageResponse(
+    const placeholder = new ImageResponse(
       (
         <div
           style={{
@@ -80,6 +101,7 @@ export async function GET(request: NextRequest) {
       ),
       { width: WIDTH, height: HEIGHT, fonts }
     );
+    return toCachedJpegResponse(placeholder);
   }
 
   const itemsWithDataUris = await Promise.all(
@@ -92,7 +114,7 @@ export async function GET(request: NextRequest) {
 
   const tiles = layoutCollage(itemsWithDataUris, WIDTH, HEIGHT, { minSize: 100, maxSize: 240 });
 
-  return new ImageResponse(
+  const collageImage = new ImageResponse(
     (
       <div
         style={{
@@ -229,4 +251,6 @@ export async function GET(request: NextRequest) {
     ),
     { width: WIDTH, height: HEIGHT, fonts }
   );
+
+  return toCachedJpegResponse(collageImage);
 }
