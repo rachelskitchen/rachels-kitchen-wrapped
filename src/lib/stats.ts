@@ -244,6 +244,10 @@ export type MemberVisitPattern = {
   visitorType: string;
   favoriteDayOfWeek: string;
   dayStyle: string;
+  // How many timing visits this is based on — over half of members in the
+  // timing export have just 1 or 2, where calling anything "usual" or
+  // "regular" overclaims, so the page needs this to phrase accordingly.
+  sampleSize: number;
 };
 
 // A fun fact to pair with the purchase data: when a member tends to come
@@ -282,6 +286,7 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
     visitorType,
     favoriteDayOfWeek: topBy(dayCounts)[0],
     dayStyle: weekendVisits / visits.length >= 0.5 ? "Weekend Regular" : "Weekday Regular",
+    sampleSize: visits.length,
   };
 }
 

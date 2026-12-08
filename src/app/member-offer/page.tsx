@@ -109,10 +109,24 @@ export default async function MemberOfferPage({
       {visitPattern && (
         <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
           <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your pattern</p>
-          <p className="text-2xl font-bold text-accent">{visitPattern.visitorType}</p>
-          <p className="mt-2 text-sm text-white/70">
-            Usually stops by on {visitPattern.favoriteDayOfWeek}s &middot; {visitPattern.dayStyle}
-          </p>
+          {visitPattern.sampleSize >= 3 ? (
+            <>
+              <p className="text-2xl font-bold text-accent">{visitPattern.visitorType}</p>
+              <p className="mt-2 text-sm text-white/70">
+                Usually stops by on {visitPattern.favoriteDayOfWeek}s &middot; {visitPattern.dayStyle}
+              </p>
+            </>
+          ) : (
+            // Too few logged visits to call anything "usual" — a couple of
+            // visits is a data point, not a pattern, so this stays a plain
+            // observation instead of a confident label.
+            <>
+              <p className="text-2xl font-bold text-accent">
+                {visitPattern.visitorType.replace(" Regular", "")}
+              </p>
+              <p className="mt-2 text-sm text-white/70">Seen on a {visitPattern.favoriteDayOfWeek} so far</p>
+            </>
+          )}
         </section>
       )}
 
