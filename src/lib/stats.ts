@@ -70,9 +70,8 @@ function toTitleCase(name: string): string {
 export type MemberWrapped = {
   firstName: string;
   email: string;
-  totalSpent: number;
   visitCount: number;
-  avgPerVisit: number;
+  distinctItemsCount: number;
   favoriteItem: string;
   favoriteItemImage: string | null;
   topItems: { name: string; count: number }[];
@@ -161,10 +160,10 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   if (purchases.length === 0) return null;
 
   const tickets = buildTickets(purchases);
-  const totalSpent = [...tickets.values()].reduce((sum, t) => sum + t.total, 0);
   const visitCount = tickets.size;
 
   const itemCounts = countItems(tickets);
+  const distinctItemsCount = itemCounts.size;
   const topItems = [...itemCounts.values()]
     .sort((a, b) => b.count - a.count)
     .slice(0, 3)
@@ -184,9 +183,8 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   return {
     firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
     email: purchases[0].email,
-    totalSpent,
     visitCount,
-    avgPerVisit: visitCount > 0 ? totalSpent / visitCount : 0,
+    distinctItemsCount,
     favoriteItem: topItems[0]?.name ?? "—",
     favoriteItemImage: topItems[0] ? findMenuImage(topItems[0].name) : null,
     topItems,

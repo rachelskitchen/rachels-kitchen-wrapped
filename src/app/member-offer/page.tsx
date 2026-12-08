@@ -1,10 +1,6 @@
 import Image from "next/image";
 import { getMemberWrapped } from "@/lib/stats";
 
-function formatMoney(n: number): string {
-  return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
-}
-
 function formatMonthYear(d: Date): string {
   return d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
@@ -63,33 +59,35 @@ export default async function MemberOfferPage({
       </div>
 
       <section className="flex flex-col items-center gap-1 rounded-3xl bg-brand px-6 py-10 text-center text-white shadow-lg">
-        <p className="text-sm font-medium uppercase tracking-wide text-white/80">You spent</p>
-        <p className="text-5xl font-extrabold">{formatMoney(wrapped.totalSpent)}</p>
-        <p className="text-sm text-white/80">across {wrapped.visitCount} visits</p>
+        <p className="text-5xl font-extrabold">{wrapped.visitCount}</p>
+        <p className="text-sm font-medium uppercase tracking-wide text-white/80">
+          visit{wrapped.visitCount === 1 ? "" : "s"} this year
+        </p>
       </section>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 px-4 py-6 text-center">
-          <p className="text-3xl font-extrabold text-accent">{wrapped.visitCount}</p>
-          <p className="text-xs uppercase tracking-wide text-white/70">Visits</p>
+          <p className="text-3xl font-extrabold text-accent">{wrapped.distinctItemsCount}</p>
+          <p className="text-xs uppercase tracking-wide text-white/70">Dishes tried</p>
         </div>
         <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 px-4 py-6 text-center">
-          <p className="text-3xl font-extrabold text-accent">{formatMoney(wrapped.avgPerVisit)}</p>
-          <p className="text-xs uppercase tracking-wide text-white/70">Average per visit</p>
+          <p className="text-3xl font-extrabold text-accent">{wrapped.locationsVisited}</p>
+          <p className="text-xs uppercase tracking-wide text-white/70">
+            Location{wrapped.locationsVisited === 1 ? "" : "s"} visited
+          </p>
         </div>
       </div>
 
       <section className="flex flex-col items-center gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
         <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your go-to order</p>
-        {wrapped.favoriteItemImage && (
-          <Image
-            src={wrapped.favoriteItemImage}
-            alt={wrapped.favoriteItem}
-            width={160}
-            height={160}
-            className="my-2 h-40 w-40 rounded-2xl object-cover"
-          />
-        )}
+        {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG/JPEG from our own API, not a static asset next/image can optimize */}
+        <img
+          src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
+          alt={wrapped.favoriteItem}
+          width={600}
+          height={350}
+          className="my-2 w-full rounded-2xl object-cover"
+        />
         <p className="text-2xl font-bold text-accent">{wrapped.favoriteItem}</p>
         {wrapped.topItems.length > 1 && (
           <p className="mt-2 text-sm text-white/70">
@@ -105,12 +103,6 @@ export default async function MemberOfferPage({
       <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
         <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
         <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
-        {wrapped.locationsVisited > 1 && (
-          <p className="mt-2 text-sm text-white/70">
-            You also stopped by {wrapped.locationsVisited - 1} other location
-            {wrapped.locationsVisited - 1 === 1 ? "" : "s"}
-          </p>
-        )}
       </section>
 
       <p className="mt-2 text-center text-sm text-white/60">
