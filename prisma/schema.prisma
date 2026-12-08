@@ -36,3 +36,19 @@ model Purchase {
   @@index([comoMemberId])
   @@index([membershipKey])
 }
+
+// One row per ticket (visit), separate from Purchase's one-row-per-line-item
+// export — this one carries the exact clock time of each visit instead of
+// just a date, which the line-item export doesn't have. Used only to work
+// out when a member tends to come in, not what they ordered.
+model VisitTiming {
+  id            Int      @id @default(autoincrement())
+  email         String
+  comoMemberId  String?
+  membershipKey String?
+  visitTime     DateTime
+
+  @@index([email])
+  @@index([comoMemberId])
+  @@index([membershipKey])
+}

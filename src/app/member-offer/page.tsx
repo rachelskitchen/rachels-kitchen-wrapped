@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { getMemberWrapped } from "@/lib/stats";
+import { getMemberWrapped, getMemberVisitPattern } from "@/lib/stats";
 
 export default async function MemberOfferPage({
   searchParams,
@@ -19,6 +19,7 @@ export default async function MemberOfferPage({
         : undefined;
   const memberIdentifier = member?.trim();
   const wrapped = memberIdentifier ? await getMemberWrapped(memberIdentifier) : null;
+  const visitPattern = memberIdentifier ? await getMemberVisitPattern(memberIdentifier) : null;
 
   // Vercel's own CDN/function logs never keep the query string (by design,
   // since it can carry PII) — so this is the only way to see which member a
@@ -99,6 +100,16 @@ export default async function MemberOfferPage({
         <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
         <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
       </section>
+
+      {visitPattern && (
+        <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
+          <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your pattern</p>
+          <p className="text-2xl font-bold text-accent">{visitPattern.visitorType}</p>
+          <p className="mt-2 text-sm text-white/70">
+            Usually stops by on {visitPattern.favoriteDayOfWeek}s
+          </p>
+        </section>
+      )}
 
       <p className="mt-2 text-center text-sm text-white/60">
         Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more good meals ahead.

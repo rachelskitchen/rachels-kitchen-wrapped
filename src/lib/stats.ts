@@ -193,6 +193,57 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   };
 }
 
+// Which part of the day a given hour falls in, by local business hours
+// (the export's timestamps are naive — no timezone attached — so hours are
+// read straight off the clock, matching how the restaurant itself would
+// describe them, rather than converted through any timezone).
+const HOUR_BUCKET_LABELS = [
+  "Night Owl", "Night Owl", "Night Owl", "Night Owl", "Night Owl", // 0-4
+  "Early Bird", "Early Bird", "Early Bird", "Early Bird", "Early Bird", "Early Bird", // 5-10
+  "Lunch Regular", "Lunch Regular", "Lunch Regular", // 11-13
+  "Afternoon Regular", "Afternoon Regular", "Afternoon Regular", // 14-16
+  "Dinner Regular", "Dinner Regular", "Dinner Regular", "Dinner Regular", // 17-20
+  "Night Owl", "Night Owl", "Night Owl", // 21-23
+];
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export type MemberVisitPattern = {
+  visitorType: string;
+  favoriteDayOfWeek: string;
+};
+
+// A fun fact to pair with the purchase data: when a member tends to come
+// in, drawn from a separate per-ticket timing export rather than the main
+// purchase history (which only has a date, not a clock time). Returns null
+// when a member has no timing data at all — not every member necessarily
+// appears in that export.
+export async function getMemberVisitPattern(memberIdentifier: string): Promise<MemberVisitPattern | null> {
+  const id = memberIdentifier.trim();
+  const visits = await prisma.visitTiming.findMany({
+    where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
+    select: { visitTime: true },
+  });
+  if (visits.length === 0) return null;
+
+  const hourCounts = new Map<string, number>();
+  const dayCounts = new Map<string, number>();
+  for (const { visitTime } of visits) {
+    const bucket = HOUR_BUCKET_LABELS[visitTime.getUTCHours()];
+    hourCounts.set(bucket, (hourCounts.get(bucket) ?? 0) + 1);
+    const day = DAY_NAMES[visitTime.getUTCDay()];
+    dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
+  }
+
+  const topBy = (counts: Map<string, number>) =>
+    [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+
+  return {
+    visitorType: topBy(hourCounts),
+    favoriteDayOfWeek: topBy(dayCounts),
+  };
+}
+
 export type CollageItem = { name: string; count: number; image: string };
 
 // Every item a member has ordered that we have a real photo for, ranked by
