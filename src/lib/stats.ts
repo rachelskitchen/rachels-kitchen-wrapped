@@ -193,10 +193,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   };
 }
 
-// Which part of the day a given hour falls in, by local business hours
-// (the export's timestamps are naive — no timezone attached — so hours are
-// read straight off the clock, matching how the restaurant itself would
-// describe them, rather than converted through any timezone).
+// Which part of the day a given hour falls in, by local business hours.
 const HOUR_BUCKET_LABELS = [
   "Night Owl", "Night Owl", "Night Owl", "Night Owl", "Night Owl", // 0-4
   "Early Bird", "Early Bird", "Early Bird", "Early Bird", "Early Bird", "Early Bird", // 5-10
@@ -206,7 +203,26 @@ const HOUR_BUCKET_LABELS = [
   "Night Owl", "Night Owl", "Night Owl", // 21-23
 ];
 
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// The timing export's timestamps come out of Como in UTC, not Las Vegas
+// local time — confirmed by the raw distribution piling up visits between
+// 9pm and 3am and almost none between 4am and noon, which only makes sense
+// read as UTC for a breakfast/lunch-leaning kitchen. Converting through the
+// real Pacific timezone (rather than a fixed hour offset) also keeps
+// daylight saving correct year-round.
+const PACIFIC_TZ = "America/Los_Angeles";
+
+function pacificHourAndDay(date: Date): { hour: number; day: string } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: PACIFIC_TZ,
+    hour: "numeric",
+    hourCycle: "h23",
+    weekday: "long",
+  }).formatToParts(date);
+  return {
+    hour: Number(parts.find((p) => p.type === "hour")!.value),
+    day: parts.find((p) => p.type === "weekday")!.value,
+  };
+}
 
 export type MemberVisitPattern = {
   visitorType: string;
@@ -229,9 +245,9 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
   const hourCounts = new Map<string, number>();
   const dayCounts = new Map<string, number>();
   for (const { visitTime } of visits) {
-    const bucket = HOUR_BUCKET_LABELS[visitTime.getUTCHours()];
+    const { hour, day } = pacificHourAndDay(visitTime);
+    const bucket = HOUR_BUCKET_LABELS[hour];
     hourCounts.set(bucket, (hourCounts.get(bucket) ?? 0) + 1);
-    const day = DAY_NAMES[visitTime.getUTCDay()];
     dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
   }
 
