@@ -156,7 +156,11 @@ export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrap
     const display = displayLocation(ticket.location);
     locationVisits.set(display, (locationVisits.get(display) ?? 0) + 1);
   }
-  const [favoriteLocation] = [...locationVisits.entries()].sort((a, b) => b[1] - a[1])[0];
+  // "Other" is a catch-all for unresolved location IDs, not a real location —
+  // never show it as the favorite when there's a real one to pick instead.
+  const rankedLocations = [...locationVisits.entries()].sort((a, b) => b[1] - a[1]);
+  const [favoriteLocation] =
+    rankedLocations.find(([name]) => name !== "Other") ?? rankedLocations[0];
 
   return {
     firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
