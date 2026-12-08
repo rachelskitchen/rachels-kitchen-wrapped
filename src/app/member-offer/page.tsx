@@ -74,26 +74,28 @@ export default async function MemberOfferPage({
         </div>
       </div>
 
-      <section className="flex flex-col items-center gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
-        <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your go-to order</p>
+      <section className="flex flex-col items-center gap-1 overflow-hidden rounded-2xl bg-white/10 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG/JPEG from our own API, not a static asset next/image can optimize */}
         <img
           src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
           alt={wrapped.favoriteItem}
           width={600}
           height={350}
-          className="my-2 w-full rounded-2xl object-cover"
+          className="w-full object-cover"
         />
-        <p className="text-2xl font-bold text-accent">{wrapped.favoriteItem}</p>
-        {wrapped.topItems.length > 1 && (
-          <p className="mt-2 text-sm text-white/70">
-            Also on repeat:{" "}
-            {wrapped.topItems
-              .slice(1)
-              .map((i) => i.name)
-              .join(", ")}
-          </p>
-        )}
+        <div className="flex flex-col items-center gap-1 px-6 py-6">
+          <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your go-to order</p>
+          <p className="text-2xl font-bold text-accent">{wrapped.favoriteItem}</p>
+          {wrapped.topItems.length > 1 && (
+            <p className="mt-2 text-sm text-white/70">
+              Also on repeat:{" "}
+              {wrapped.topItems
+                .slice(1)
+                .map((i) => i.name)
+                .join(", ")}
+            </p>
+          )}
+        </div>
       </section>
 
       <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
