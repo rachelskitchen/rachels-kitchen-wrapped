@@ -15,8 +15,8 @@ export default async function MemberOfferPage({
   searchParams: Promise<{ member?: string }>;
 }) {
   const { member } = await searchParams;
-  const email = member?.trim();
-  const wrapped = email ? await getMemberWrapped(email) : null;
+  const comoMemberId = member?.trim();
+  const wrapped = comoMemberId ? await getMemberWrapped(comoMemberId) : null;
 
   if (!wrapped) {
     return (

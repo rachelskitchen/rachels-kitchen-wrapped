@@ -4,11 +4,29 @@
 // since Location Name is blank for a lot of rows (an unmapped coffee-cart
 // terminal, and a newer online-ordering integration).
 //
-// Usage: npx tsx prisma/import-xlsx.ts "<path to .xlsx>"
+// The purchase export doesn't include Como Member ID either — that comes
+// from a separate "Member IDs" export, matched here by email — since links
+// are keyed on Como Member ID rather than a plain email address.
+//
+// Usage: npx tsx prisma/import-xlsx.ts "<path to purchase .xlsx>" "<path to Member IDs .xlsx>"
 import XLSX from "xlsx";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
+
+function loadComoMemberIds(xlsxPath: string): Map<string, string> {
+  const wb = XLSX.readFile(xlsxPath);
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows: unknown[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false });
+  const emailToComoId = new Map<string, string>();
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const email = (r[3] as string)?.trim().toLowerCase();
+    const comoMemberId = (r[6] as string)?.trim();
+    if (email && comoMemberId) emailToComoId.set(email, comoMemberId);
+  }
+  return emailToComoId;
+}
 
 // Online orders and in-store orders use different Location IDs for the same
 // physical restaurant (a small number for online, a UUID for in-store, and
@@ -52,10 +70,15 @@ function excelDateToJSDate(serial: number): Date {
 
 async function main() {
   const xlsxPath = process.argv[2];
+  const memberIdsPath = process.argv[3];
   if (!xlsxPath) {
-    console.error("Usage: npx tsx prisma/import-xlsx.ts <path to .xlsx>");
+    console.error("Usage: npx tsx prisma/import-xlsx.ts <path to purchase .xlsx> [path to Member IDs .xlsx]");
     process.exit(1);
   }
+
+  const emailToComoId = memberIdsPath ? loadComoMemberIds(memberIdsPath) : new Map<string, string>();
+  if (memberIdsPath) console.log(`Loaded ${emailToComoId.size} Como Member ID mappings.`);
+  else console.log("No Member IDs file given — comoMemberId will be left blank for every row.");
 
   console.log("Reading spreadsheet...");
   const wb = XLSX.readFile(xlsxPath);
@@ -72,12 +95,14 @@ async function main() {
     lastName: string;
     phone: string;
     email: string;
+    comoMemberId: string | null;
     ticketDate: Date;
     location: string;
     itemName: string;
     ticketSales: number;
   }> = [];
   let total = 0;
+  let unmatchedComoId = 0;
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
@@ -88,11 +113,15 @@ async function main() {
     const location = resolveLocation(locationId);
     if (location === "Other") unresolvedLocationIds.add(locationId);
 
+    const comoMemberId = emailToComoId.get(email) ?? null;
+    if (!comoMemberId) unmatchedComoId++;
+
     batch.push({
       firstName: (r[0] as string)?.trim() ?? "",
       lastName: (r[1] as string)?.trim() ?? "",
       phone: (r[2] as string)?.trim() ?? "",
       email,
+      comoMemberId,
       ticketDate: excelDateToJSDate(r[4] as number),
       location,
       itemName: (r[5] as string)?.trim() ?? "",
@@ -113,6 +142,9 @@ async function main() {
   }
 
   console.log(`\nDone. Imported ${total} rows.`);
+  if (memberIdsPath && unmatchedComoId > 0) {
+    console.log(`Note: ${unmatchedComoId} row(s) had no Como Member ID match and were left blank.`);
+  }
   if (unresolvedLocationIds.size > 0) {
     console.log(
       `Note: ${unresolvedLocationIds.size} location ID(s) had no known mapping, labeled "Other":`,

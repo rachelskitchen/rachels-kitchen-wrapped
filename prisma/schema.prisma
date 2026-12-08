@@ -11,13 +11,16 @@ datasource db {
 // One row per line item from a purchase history export. Several rows share
 // the same ticket (date + location + email), each repeating that ticket's
 // total in ticketSales. Not every export includes itemCode/itemPrice/
-// itemDiscount, so those are optional.
+// itemDiscount, so those are optional. comoMemberId isn't in the purchase
+// export itself — it's backfilled from a separate member-ID export, keyed
+// on email — so it's optional too, until every row has been matched.
 model Purchase {
   id             Int      @id @default(autoincrement())
   firstName      String
   lastName       String
   phone          String
   email          String
+  comoMemberId   String?
   ticketDate     DateTime
   location       String
   itemCode       String?
@@ -27,4 +30,5 @@ model Purchase {
   ticketSales    Float
 
   @@index([email])
+  @@index([comoMemberId])
 }

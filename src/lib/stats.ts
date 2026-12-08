@@ -80,9 +80,9 @@ export type MemberWrapped = {
   lastVisit: Date;
 };
 
-export async function getMemberWrapped(email: string): Promise<MemberWrapped | null> {
+export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrapped | null> {
   const purchases = await prisma.purchase.findMany({
-    where: { email: email.trim().toLowerCase() },
+    where: { comoMemberId: comoMemberId.trim() },
     orderBy: { ticketDate: "asc" },
   });
 

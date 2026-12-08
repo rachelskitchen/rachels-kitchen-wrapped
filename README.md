@@ -2,7 +2,7 @@
 
 A personal "year in review" page for Rachel's Kitchen members — like Spotify
 Wrapped, but for everything they've ordered. Each member gets a unique link
-(e.g. `https://.../member-offer?member=their.email%40example.com`) that looks
+(e.g. `https://.../member-offer?member=<their Como Member ID>`) that looks
 up their purchase history and shows total spent, visit count, favorite order,
 and home location.
 
@@ -32,9 +32,20 @@ one that matches your current data, not both:
 Both wipe the existing purchase data and replace it, so a database only ever
 holds one export's worth of history.
 
+Links are keyed on Como Member ID, not email, so every import also needs a
+"Member IDs" export (email + Como Member ID) to match against — pass its path
+as a second argument:
+
 ```bash
-npx prisma db push                              # sync the database to the schema
-npx tsx prisma/import-xlsx.ts "<path to file>"  # or import-csv.ts for that format
+npx prisma db push                                                      # sync the database to the schema
+npx tsx prisma/import-xlsx.ts "<path to purchase file>" "<path to Member IDs file>"
+```
+
+If a purchase import was run without the Member IDs file (or before this was
+added), backfill it separately:
+
+```bash
+npx tsx prisma/backfill-como-member-id.ts "<path to Member IDs file>"
 ```
 
 ## Known data quirks
