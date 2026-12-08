@@ -99,6 +99,11 @@ export default async function MemberOfferPage({
       <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
         <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
         <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
+        {wrapped.locationsVisited > 1 && (
+          <p className="mt-2 text-sm text-white/70">
+            {wrapped.locationStyle}, {wrapped.locationsVisited} locations and counting
+          </p>
+        )}
       </section>
 
       {visitPattern && (
@@ -106,7 +111,7 @@ export default async function MemberOfferPage({
           <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your pattern</p>
           <p className="text-2xl font-bold text-accent">{visitPattern.visitorType}</p>
           <p className="mt-2 text-sm text-white/70">
-            Usually stops by on {visitPattern.favoriteDayOfWeek}s
+            Usually stops by on {visitPattern.favoriteDayOfWeek}s &middot; {visitPattern.dayStyle}
           </p>
         </section>
       )}

@@ -77,6 +77,7 @@ export type MemberWrapped = {
   topItems: { name: string; count: number }[];
   favoriteLocation: string;
   locationsVisited: number;
+  locationStyle: string;
   lastVisit: Date;
 };
 
@@ -189,6 +190,10 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     topItems,
     favoriteLocation,
     locationsVisited: locationVisits.size,
+    // Sticking to one spot vs. hitting several is its own kind of fan —
+    // a single real location (ignoring the "Other" catch-all) means they've
+    // never branched out, anything more makes them an Explorer.
+    locationStyle: locationVisits.size <= 1 ? "One-Location Loyalist" : "Explorer",
     lastVisit: purchases[purchases.length - 1].ticketDate,
   };
 }
@@ -203,17 +208,26 @@ const HOUR_BUCKET_LABELS = [
   "Night Owl", "Night Owl", "Night Owl", // 21-23
 ];
 
-// The timing export's timestamps come out of Como in UTC, not Las Vegas
-// local time — confirmed by the raw distribution piling up visits between
-// 9pm and 3am and almost none between 4am and noon, which only makes sense
-// read as UTC for a breakfast/lunch-leaning kitchen. Converting through the
-// real Pacific timezone (rather than a fixed hour offset) also keeps
+// The timing export's timestamps come out of Como in UTC, not local time —
+// confirmed by the raw distribution piling up visits overnight and almost
+// none in the morning, which only makes sense read as UTC for a
+// breakfast/lunch-leaning kitchen. Every location is Pacific except The
+// Star, whose tickets are timestamped in Central time instead — so which
+// timezone to convert through depends on the visit's own location (the
+// timing export doesn't carry location itself; it's backfilled after
+// import by matching back to Purchase on email + calendar day). Converting
+// through the real IANA zone, rather than a fixed hour offset, also keeps
 // daylight saving correct year-round.
 const PACIFIC_TZ = "America/Los_Angeles";
+const CENTRAL_TZ = "America/Chicago";
 
-function pacificHourAndDay(date: Date): { hour: number; day: string } {
+function zoneFor(location: string | null): string {
+  return location === "The Star" ? CENTRAL_TZ : PACIFIC_TZ;
+}
+
+function localHourAndDay(date: Date, location: string | null): { hour: number; day: string } {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: PACIFIC_TZ,
+    timeZone: zoneFor(location),
     hour: "numeric",
     hourCycle: "h23",
     weekday: "long",
@@ -224,9 +238,12 @@ function pacificHourAndDay(date: Date): { hour: number; day: string } {
   };
 }
 
+const WEEKEND_DAYS = new Set(["Friday", "Saturday", "Sunday"]);
+
 export type MemberVisitPattern = {
   visitorType: string;
   favoriteDayOfWeek: string;
+  dayStyle: string;
 };
 
 // A fun fact to pair with the purchase data: when a member tends to come
@@ -238,25 +255,33 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
   const id = memberIdentifier.trim();
   const visits = await prisma.visitTiming.findMany({
     where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
-    select: { visitTime: true },
+    select: { visitTime: true, location: true },
   });
   if (visits.length === 0) return null;
 
   const hourCounts = new Map<string, number>();
   const dayCounts = new Map<string, number>();
-  for (const { visitTime } of visits) {
-    const { hour, day } = pacificHourAndDay(visitTime);
+  let weekendVisits = 0;
+  for (const { visitTime, location } of visits) {
+    const { hour, day } = localHourAndDay(visitTime, location);
     const bucket = HOUR_BUCKET_LABELS[hour];
     hourCounts.set(bucket, (hourCounts.get(bucket) ?? 0) + 1);
     dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
+    if (WEEKEND_DAYS.has(day)) weekendVisits += 1;
   }
 
   const topBy = (counts: Map<string, number>) =>
-    [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  const [topHourBucket, topHourCount] = topBy(hourCounts);
+  // A dominant bucket under ~40% of visits isn't really a "type" — it means
+  // this member comes in at all kinds of times, which is its own fun fact.
+  const visitorType = topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
 
   return {
-    visitorType: topBy(hourCounts),
-    favoriteDayOfWeek: topBy(dayCounts),
+    visitorType,
+    favoriteDayOfWeek: topBy(dayCounts)[0],
+    dayStyle: weekendVisits / visits.length >= 0.5 ? "Weekend Regular" : "Weekday Regular",
   };
 }
 

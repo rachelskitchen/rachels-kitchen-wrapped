@@ -40,13 +40,19 @@ model Purchase {
 // One row per ticket (visit), separate from Purchase's one-row-per-line-item
 // export — this one carries the exact clock time of each visit instead of
 // just a date, which the line-item export doesn't have. Used only to work
-// out when a member tends to come in, not what they ordered.
+// out when a member tends to come in, not what they ordered. The timing
+// export itself has no location column, so `location` is backfilled after
+// import by matching back to Purchase on email + calendar day — needed
+// because The Star's tickets are timestamped in Central time while every
+// other location is Pacific, so the right hour can't be read without
+// knowing which location a given visit was at.
 model VisitTiming {
   id            Int      @id @default(autoincrement())
   email         String
   comoMemberId  String?
   membershipKey String?
   visitTime     DateTime
+  location      String?
 
   @@index([email])
   @@index([comoMemberId])
