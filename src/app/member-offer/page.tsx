@@ -18,6 +18,13 @@ export default async function MemberOfferPage({
   const comoMemberId = member?.trim();
   const wrapped = comoMemberId ? await getMemberWrapped(comoMemberId) : null;
 
+  // Vercel's own CDN/function logs never keep the query string (by design,
+  // since it can carry PII) — so this is the only way to see which member a
+  // given page view was actually for.
+  console.log(
+    `[member-offer] member=${comoMemberId ?? "(none)"} resolved=${wrapped ? wrapped.firstName : "not found"}`
+  );
+
   if (!wrapped) {
     return (
       <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
