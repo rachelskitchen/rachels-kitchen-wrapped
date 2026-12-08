@@ -77,7 +77,6 @@ export type MemberWrapped = {
   topItems: { name: string; count: number }[];
   favoriteLocation: string;
   locationsVisited: number;
-  firstVisit: Date;
   lastVisit: Date;
 };
 
@@ -185,12 +184,11 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     email: purchases[0].email,
     visitCount,
     distinctItemsCount,
-    favoriteItem: topItems[0]?.name ?? "—",
+    favoriteItem: topItems[0]?.name ?? "No favorite yet",
     favoriteItemImage: topItems[0] ? findMenuImage(topItems[0].name) : null,
     topItems,
     favoriteLocation,
     locationsVisited: locationVisits.size,
-    firstVisit: purchases[0].ticketDate,
     lastVisit: purchases[purchases.length - 1].ticketDate,
   };
 }

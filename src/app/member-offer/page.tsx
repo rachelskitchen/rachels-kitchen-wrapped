@@ -1,10 +1,6 @@
 import Image from "next/image";
 import { getMemberWrapped } from "@/lib/stats";
 
-function formatMonthYear(d: Date): string {
-  return d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-}
-
 export default async function MemberOfferPage({
   searchParams,
 }: {
@@ -39,7 +35,7 @@ export default async function MemberOfferPage({
         <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={120} height={120} priority />
         <h1 className="text-2xl font-bold">We couldn&rsquo;t find that member</h1>
         <p className="max-w-sm text-white/70">
-          Double check the link from your email or text — or just come visit us and we&rsquo;ll get you set up.
+          Double check the link from your email or text, or just come visit us and we&rsquo;ll get you set up.
         </p>
       </main>
     );
@@ -53,8 +49,7 @@ export default async function MemberOfferPage({
           Your Rachel&rsquo;s Kitchen, Wrapped
         </p>
         <h1 className="text-3xl font-bold">
-          Hey {wrapped.firstName}! Here&rsquo;s your {formatMonthYear(wrapped.firstVisit)}&ndash;
-          {formatMonthYear(wrapped.lastVisit)}
+          Hey {wrapped.firstName}! Here&rsquo;s your {wrapped.lastVisit.getUTCFullYear()}
         </h1>
       </div>
 

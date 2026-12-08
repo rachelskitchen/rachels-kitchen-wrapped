@@ -238,7 +238,7 @@ export async function GET(request: NextRequest) {
               letterSpacing: 1,
             }}
           >
-            Hey {wrapped.firstName} &mdash; your go-to order
+            Hey {wrapped.firstName}, your go-to order
           </div>
           <div
             style={{
