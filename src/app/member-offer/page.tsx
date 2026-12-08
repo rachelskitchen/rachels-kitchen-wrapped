@@ -44,13 +44,7 @@ export default async function MemberOfferPage({
 
   return (
     <main className="holiday-sky mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
-      {/* Rachel's Wrapped is Day 6 of the 12 Days of Rachel's campaign, so
-          it opens with that campaign's own lockup rather than looking like
-          an unrelated page. */}
       <div className="flex flex-col items-center gap-3 text-center">
-        <p className="font-display text-sm tracking-widest text-white">
-          12 DAYS OF <span className="font-script text-xl text-brand">Rachel&rsquo;s</span>
-        </p>
         <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
         <p className="holiday-title font-display text-lg tracking-wide text-brand">Your Wrapped</p>
         <h1 className="text-3xl font-bold">
@@ -99,11 +93,6 @@ export default async function MemberOfferPage({
                 .join(", ")}
             </p>
           )}
-          {wrapped.popularWithFans && (
-            <p className="mt-2 text-sm text-white/70">
-              Popular with other {wrapped.favoriteItem} fans: {wrapped.popularWithFans.join(", ")}
-            </p>
-          )}
         </div>
       </section>
 
@@ -138,6 +127,26 @@ export default async function MemberOfferPage({
               <p className="mt-2 text-sm text-white/70">Seen on a {visitPattern.favoriteDayOfWeek} so far</p>
             </>
           )}
+        </section>
+      )}
+
+      {wrapped.popularWithFans && (
+        // The closing beat: a 2026 recap leads naturally into a nudge
+        // toward 2027, so this gets the same bold color-block treatment as
+        // the hero visit count instead of blending in as just another stat
+        // card. The white-outline "holiday-title" effect is reserved for
+        // short text like "205" — it smears on longer item names, so plain
+        // bold text carries the actual recommendations here.
+        <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
+          <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
+          <div className="flex flex-col gap-1">
+            {wrapped.popularWithFans.map((item) => (
+              <p key={item} className="text-xl font-bold">
+                {item}
+              </p>
+            ))}
+          </div>
+          <p className="text-sm text-white/80">Popular with other {wrapped.favoriteItem} fans</p>
         </section>
       )}
 
