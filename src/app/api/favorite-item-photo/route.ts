@@ -8,7 +8,12 @@ import { getMemberWrapped } from "@/lib/stats";
 const FALLBACK_IMAGE = "/rk-logo.png";
 
 export async function GET(request: NextRequest) {
-  const member = request.nextUrl.searchParams.get("member")?.trim();
+  // Como sends a member's ID under different param names depending on which
+  // of its own features built the link — "member" (Como Member ID) or
+  // "memberkey" (Membership Key) — so accept either.
+  const member =
+    request.nextUrl.searchParams.get("member")?.trim() ||
+    request.nextUrl.searchParams.get("memberkey")?.trim();
   const wrapped = member ? await getMemberWrapped(member) : null;
   const image = wrapped?.favoriteItemImage ?? FALLBACK_IMAGE;
 

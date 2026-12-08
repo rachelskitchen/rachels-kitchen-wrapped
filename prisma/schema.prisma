@@ -11,9 +11,11 @@ datasource db {
 // One row per line item from a purchase history export. Several rows share
 // the same ticket (date + location + email), each repeating that ticket's
 // total in ticketSales. Not every export includes itemCode/itemPrice/
-// itemDiscount, so those are optional. comoMemberId isn't in the purchase
-// export itself — it's backfilled from a separate member-ID export, keyed
-// on email — so it's optional too, until every row has been matched.
+// itemDiscount, so those are optional. comoMemberId and membershipKey
+// aren't in the purchase export itself — they're backfilled from a
+// separate member-ID export, keyed on email — so both are optional until
+// every row has been matched. Different parts of Como send different ones
+// of a member's several IDs, so lookups match on either.
 model Purchase {
   id             Int      @id @default(autoincrement())
   firstName      String
@@ -21,6 +23,7 @@ model Purchase {
   phone          String
   email          String
   comoMemberId   String?
+  membershipKey  String?
   ticketDate     DateTime
   location       String
   itemCode       String?
@@ -31,4 +34,5 @@ model Purchase {
 
   @@index([email])
   @@index([comoMemberId])
+  @@index([membershipKey])
 }

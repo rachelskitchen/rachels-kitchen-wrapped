@@ -15,9 +15,18 @@ export default async function MemberOfferPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const rawParams = await searchParams;
-  const member = typeof rawParams.member === "string" ? rawParams.member : undefined;
-  const comoMemberId = member?.trim();
-  const wrapped = comoMemberId ? await getMemberWrapped(comoMemberId) : null;
+  // Como sends a member's ID under different param names depending on which
+  // of its own features built the link — "member" (Como Member ID, from the
+  // Dynamic Url mechanism) or "memberkey" (Membership Key, from Web Views) —
+  // so accept either and let the lookup itself match whichever ID it is.
+  const member =
+    typeof rawParams.member === "string"
+      ? rawParams.member
+      : typeof rawParams.memberkey === "string"
+        ? rawParams.memberkey
+        : undefined;
+  const memberIdentifier = member?.trim();
+  const wrapped = memberIdentifier ? await getMemberWrapped(memberIdentifier) : null;
 
   // Vercel's own CDN/function logs never keep the query string (by design,
   // since it can carry PII) — so this is the only way to see which member a

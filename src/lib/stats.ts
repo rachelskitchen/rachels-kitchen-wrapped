@@ -146,9 +146,15 @@ function countItems(tickets: Map<string, Ticket>): Map<string, { display: string
   return itemCounts;
 }
 
-export async function getMemberWrapped(comoMemberId: string): Promise<MemberWrapped | null> {
+// Como sends different ones of a member's several IDs depending on which
+// part of its system builds the link (a Dynamic Url image field has sent
+// Como Member ID; a Web Views-style link has sent Membership Key instead) —
+// so callers pass through whatever identifier they were given, and this
+// matches it against either column rather than assuming which kind it is.
+export async function getMemberWrapped(memberIdentifier: string): Promise<MemberWrapped | null> {
+  const id = memberIdentifier.trim();
   const purchases = await prisma.purchase.findMany({
-    where: { comoMemberId: comoMemberId.trim() },
+    where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
     orderBy: { ticketDate: "asc" },
   });
 
@@ -196,9 +202,10 @@ export type CollageItem = { name: string; count: number; image: string };
 // Every item a member has ordered that we have a real photo for, ranked by
 // how often they ordered it — items with no matching menu photo are left
 // out entirely, since there's nothing to put in the collage for them.
-export async function getMemberCollageItems(comoMemberId: string, limit = 9): Promise<CollageItem[]> {
+export async function getMemberCollageItems(memberIdentifier: string, limit = 9): Promise<CollageItem[]> {
+  const id = memberIdentifier.trim();
   const purchases = await prisma.purchase.findMany({
-    where: { comoMemberId: comoMemberId.trim() },
+    where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
     orderBy: { ticketDate: "asc" },
   });
   if (purchases.length === 0) return [];
