@@ -12,17 +12,20 @@ function formatMonthYear(d: Date): string {
 export default async function MemberOfferPage({
   searchParams,
 }: {
-  searchParams: Promise<{ member?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { member } = await searchParams;
+  const rawParams = await searchParams;
+  const member = typeof rawParams.member === "string" ? rawParams.member : undefined;
   const comoMemberId = member?.trim();
   const wrapped = comoMemberId ? await getMemberWrapped(comoMemberId) : null;
 
   // Vercel's own CDN/function logs never keep the query string (by design,
   // since it can carry PII) — so this is the only way to see which member a
-  // given page view was actually for.
+  // given page view was actually for. Logging the whole raw params object
+  // (not just the "member" key we expect) so an unexpected param name or
+  // extra junk shows up instead of just reading as "(none)".
   console.log(
-    `[member-offer] member=${comoMemberId ?? "(none)"} resolved=${wrapped ? wrapped.firstName : "not found"}`
+    `[member-offer] raw=${JSON.stringify(rawParams)} resolved=${wrapped ? wrapped.firstName : "not found"}`
   );
 
   if (!wrapped) {
