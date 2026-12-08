@@ -82,13 +82,19 @@ export function findMenuImage(itemName: string): string | null {
   const itemTokens = new Set(tokens(itemName));
   if (itemTokens.size === 0) return null;
 
-  let best: { file: string; score: number } | null = null;
+  // Two candidates can both score a perfect 1.0 (e.g. "Berry Mania Smoothie"
+  // fully contains "Berry Smoothie", but so does "Açaí Berry Smoothie" once
+  // "Açaí" is stripped to nothing) — when that happens, prefer whichever
+  // candidate name is more specific (more of its own words), rather than
+  // just whichever happened to come first in the list.
+  let best: { file: string; score: number; tokenCount: number } | null = null;
   for (const entry of MENU_IMAGE_TOKENS) {
     if (entry.tokens.length === 0) continue;
     const overlap = entry.tokens.filter((t) => itemTokens.has(t)).length;
     const score = overlap / entry.tokens.length;
-    if (score >= 0.75 && (!best || score > best.score)) {
-      best = { file: entry.file, score };
+    if (score < 0.75) continue;
+    if (!best || score > best.score || (score === best.score && entry.tokens.length > best.tokenCount)) {
+      best = { file: entry.file, score, tokenCount: entry.tokens.length };
     }
   }
   return best ? `/menu-images/${best.file}` : null;

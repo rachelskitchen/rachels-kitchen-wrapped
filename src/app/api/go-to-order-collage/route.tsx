@@ -108,30 +108,60 @@ export async function GET(request: NextRequest) {
             stack in DOM order — so the biggest tile is rendered last, to sit
             on top of whatever it overlaps. Tiles arrive sorted largest first,
             since that's also "most ordered" order. */}
-        {[...tiles].reverse().map((t, i) => (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              left: Math.round(t.x),
-              top: Math.round(t.y),
-              width: t.size,
-              height: t.size,
-              display: "flex",
-              transform: `rotate(${t.rotate}deg)`,
-              borderRadius: 22,
-              overflow: "hidden",
-              boxShadow: "0 12px 26px rgba(0,0,0,0.55)",
-            }}
-          >
-            <img
-              src={t.item.image}
-              width={t.size}
-              height={t.size}
-              style={{ objectFit: "cover" }}
-            />
-          </div>
-        ))}
+        {[...tiles].reverse().map((t, i) => {
+          const badgeFontSize = Math.max(11, Math.min(20, Math.round(t.size / 13)));
+          return (
+            <div
+              key={i}
+              style={{
+                position: "absolute",
+                left: Math.round(t.x),
+                top: Math.round(t.y),
+                width: t.size,
+                height: t.size,
+                display: "flex",
+                transform: `rotate(${t.rotate}deg)`,
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: t.size,
+                  height: t.size,
+                  display: "flex",
+                  borderRadius: 22,
+                  overflow: "hidden",
+                  boxShadow: "0 12px 26px rgba(0,0,0,0.55)",
+                }}
+              >
+                <img
+                  src={t.item.image}
+                  width={t.size}
+                  height={t.size}
+                  style={{ objectFit: "cover" }}
+                />
+              </div>
+              <div
+                style={{
+                  position: "absolute",
+                  right: 8,
+                  bottom: 8,
+                  display: "flex",
+                  background: "rgba(10,10,10,0.82)",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: badgeFontSize,
+                  padding: "3px 9px",
+                  borderRadius: 999,
+                }}
+              >
+                &times;{t.item.count}
+              </div>
+            </div>
+          );
+        })}
 
         <div
           style={{
