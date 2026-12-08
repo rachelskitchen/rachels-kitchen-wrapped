@@ -32,7 +32,7 @@ export default async function MemberOfferPage({
 
   if (!wrapped) {
     return (
-      <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+      <main className="holiday-sky flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
         <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={120} height={120} priority />
         <h1 className="text-2xl font-bold">We couldn&rsquo;t find that member</h1>
         <p className="max-w-sm text-white/70">
@@ -43,19 +43,23 @@ export default async function MemberOfferPage({
   }
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
+    <main className="holiday-sky mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
+      {/* Rachel's Wrapped is Day 6 of the 12 Days of Rachel's campaign, so
+          it opens with that campaign's own lockup rather than looking like
+          an unrelated page. */}
       <div className="flex flex-col items-center gap-3 text-center">
-        <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
-        <p className="text-sm font-medium uppercase tracking-widest text-accent">
-          Your Rachel&rsquo;s Kitchen, Wrapped
+        <p className="font-display text-sm tracking-widest text-white">
+          12 DAYS OF <span className="font-script text-xl text-brand">Rachel&rsquo;s</span>
         </p>
+        <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
+        <p className="holiday-title font-display text-lg tracking-wide text-brand">Your Wrapped</p>
         <h1 className="text-3xl font-bold">
           Hey {wrapped.firstName}! Here&rsquo;s your {wrapped.lastVisit.getUTCFullYear()}
         </h1>
       </div>
 
       <section className="flex flex-col items-center gap-1 rounded-3xl bg-brand px-6 py-10 text-center text-white shadow-lg">
-        <p className="text-5xl font-extrabold">{wrapped.visitCount}</p>
+        <p className="holiday-title font-display text-6xl">{wrapped.visitCount}</p>
         <p className="text-sm font-medium uppercase tracking-wide text-white/80">
           visit{wrapped.visitCount === 1 ? "" : "s"} this year
         </p>
@@ -63,11 +67,11 @@ export default async function MemberOfferPage({
 
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 px-4 py-6 text-center">
-          <p className="text-3xl font-extrabold text-accent">{wrapped.distinctItemsCount}</p>
+          <p className="font-display text-3xl text-accent">{wrapped.distinctItemsCount}</p>
           <p className="text-xs uppercase tracking-wide text-white/70">Dishes tried</p>
         </div>
         <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 px-4 py-6 text-center">
-          <p className="text-3xl font-extrabold text-accent">{wrapped.locationsVisited}</p>
+          <p className="font-display text-3xl text-accent">{wrapped.locationsVisited}</p>
           <p className="text-xs uppercase tracking-wide text-white/70">
             Location{wrapped.locationsVisited === 1 ? "" : "s"} visited
           </p>
