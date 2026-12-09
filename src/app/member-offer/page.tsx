@@ -47,7 +47,7 @@ export default async function MemberOfferPage({
       return (
         <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
           <div className="flex flex-col items-center gap-3 text-center">
-            <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
+            <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={132} height={88} priority />
             <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
             {lapsedMember.firstName && (
               <h1 className="font-display text-3xl font-black text-brand">Hey {lapsedMember.firstName}!</h1>
@@ -76,7 +76,7 @@ export default async function MemberOfferPage({
           </section>
 
           <p className="mt-2 text-center text-sm text-brand/60">
-            Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more good meals ahead.
+            Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more great meals ahead.
           </p>
         </main>
       );
@@ -84,7 +84,7 @@ export default async function MemberOfferPage({
 
     return (
       <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={120} height={120} priority />
+        <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={180} height={120} priority />
         <h1 className="font-display text-2xl font-black text-brand">We couldn&rsquo;t find that member</h1>
         <p className="max-w-sm text-brand/70">
           Double check the link from your email or text, or just come visit us and we&rsquo;ll get you set up.
@@ -96,7 +96,7 @@ export default async function MemberOfferPage({
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
       <div className="flex flex-col items-center gap-3 text-center">
-        <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
+        <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={132} height={88} priority />
         <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
         <h1 className="font-display text-3xl font-black text-brand">
           Hey {wrapped.firstName}! Here&rsquo;s your {wrapped.lastVisit.getUTCFullYear()}
@@ -225,7 +225,7 @@ export default async function MemberOfferPage({
       )}
 
       <p className="mt-2 text-center text-sm text-brand/60">
-        Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more good meals ahead.
+        Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more great meals ahead.
       </p>
     </main>
   );
