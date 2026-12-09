@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
-import { getMemberCollageData, findLapsedMember } from "@/lib/stats";
+import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/stats";
 import { layoutCollage } from "@/lib/collage-layout";
 
 // Used as a Dynamic Url image source in Como email campaigns. Como fetches
@@ -80,9 +80,10 @@ export async function GET(request: NextRequest) {
   // Como sends a member's ID under different param names depending on which
   // of its own features built the link — "member" (Como Member ID) or
   // "memberkey" (Membership Key) — so accept either.
-  const member =
-    request.nextUrl.searchParams.get("member")?.trim() ||
-    request.nextUrl.searchParams.get("memberkey")?.trim();
+  const memberParam = request.nextUrl.searchParams.get("member")?.trim();
+  const memberkeyParam = request.nextUrl.searchParams.get("memberkey")?.trim();
+  const member = memberParam || memberkeyParam;
+  const paramName = memberParam ? "member" : memberkeyParam ? "memberkey" : undefined;
   const fonts = await loadFonts();
 
   const data = member ? await getMemberCollageData(member) : null;
@@ -204,9 +205,11 @@ export async function GET(request: NextRequest) {
         ),
         { width: WIDTH, height: HEIGHT, fonts }
       );
+      if (member && paramName) recordPageView(member, paramName, "lapsed", "collage_image");
       return toCachedJpegResponse(winBack);
     }
 
+    if (member && paramName) recordPageView(member, paramName, "not_found", "collage_image");
     const logo = await loadImageDataUri("rk-logo.png", "image/png");
     const placeholder = new ImageResponse(
       (
@@ -384,5 +387,6 @@ export async function GET(request: NextRequest) {
     { width: WIDTH, height: HEIGHT, fonts }
   );
 
+  if (member && paramName) recordPageView(member, paramName, "wrapped", "collage_image");
   return toCachedJpegResponse(collageImage);
 }

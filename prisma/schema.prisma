@@ -57,21 +57,28 @@ model Member {
   @@index([membershipKey])
 }
 
-// One row per time someone opens their Wrapped link — a durable log of opens
-// the way the dev server's console output never could be, since Vercel
-// doesn't keep that around. Stores the raw identifier straight off the query
-// string rather than resolving it to a member first, so an open from a bad
-// or unknown link still gets logged instead of silently vanishing.
+// One row per time someone opens their Wrapped link, or Como fetches their
+// collage image — a durable log the way the dev server's console output
+// never could be, since Vercel doesn't keep that around. Stores the raw
+// identifier straight off the query string rather than resolving it to a
+// member first, so an open from a bad or unknown link still gets logged
+// instead of silently vanishing. "source" tells the two kinds of hit apart:
+// "member_offer" is a person viewing their page, "collage_image" is a GET
+// against /api/go-to-order-collage directly — mainly Como rendering the
+// Dynamic Url image at campaign-send time, though the same endpoint is also
+// embedded as an <img> on the member-offer page, so it isn't only that.
 model PageView {
   id           Int      @id @default(autoincrement())
   identifier   String
   paramName    String
+  source       String   @default("member_offer")
   outcome      String
   detail       String?
   viewedAt     DateTime @default(now())
 
   @@index([identifier])
   @@index([viewedAt])
+  @@index([source])
 }
 
 // One row per ticket (visit), separate from Purchase's one-row-per-line-item

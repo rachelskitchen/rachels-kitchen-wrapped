@@ -359,41 +359,70 @@ export async function findLapsedMember(memberIdentifier: string): Promise<Lapsed
 }
 
 export type PageViewOutcome = "wrapped" | "sunset_only" | "lapsed" | "not_found";
+export type PageViewSource = "member_offer" | "collage_image";
 
 // Fire-and-forget: a logging failure (e.g. a blip talking to the database)
-// should never be the reason a member's own page fails to load.
+// should never be the reason a member's own page, or their collage image,
+// fails to load.
 export function recordPageView(
   identifier: string,
   paramName: string,
   outcome: PageViewOutcome,
+  source: PageViewSource = "member_offer",
   detail?: string
 ): void {
   prisma.pageView
-    .create({ data: { identifier, paramName, outcome, detail } })
+    .create({ data: { identifier, paramName, outcome, source, detail } })
     .catch((err) => console.error("[recordPageView] failed to log page view", err));
 }
 
-export type PageViewReport = {
+type SourceBreakdown = {
   totalOpens: number;
   distinctMembers: number;
   counts: Record<PageViewOutcome, number>;
-  recent: { identifier: string; paramName: string; outcome: string; viewedAt: Date }[];
 };
 
+export type PageViewReport = {
+  bySource: Record<PageViewSource, SourceBreakdown>;
+  recent: {
+    identifier: string;
+    paramName: string;
+    source: string;
+    outcome: string;
+    viewedAt: Date;
+  }[];
+};
+
+function emptyBreakdown(): SourceBreakdown {
+  return { totalOpens: 0, distinctMembers: 0, counts: { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0 } };
+}
+
 export async function getPageViewReport(recentLimit = 200): Promise<PageViewReport> {
-  const [grouped, distinct, recent, totalOpens] = await Promise.all([
-    prisma.pageView.groupBy({ by: ["outcome"], _count: { _all: true } }),
-    prisma.pageView.findMany({ distinct: ["identifier"], select: { identifier: true } }),
+  const [grouped, distinctBySource, recent] = await Promise.all([
+    prisma.pageView.groupBy({ by: ["source", "outcome"], _count: { _all: true } }),
+    prisma.pageView.findMany({ distinct: ["source", "identifier"], select: { source: true, identifier: true } }),
     prisma.pageView.findMany({
       orderBy: { viewedAt: "desc" },
       take: recentLimit,
-      select: { identifier: true, paramName: true, outcome: true, viewedAt: true },
+      select: { identifier: true, paramName: true, source: true, outcome: true, viewedAt: true },
     }),
-    prisma.pageView.count(),
   ]);
 
-  const counts: Record<PageViewOutcome, number> = { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0 };
-  for (const g of grouped) counts[g.outcome as PageViewOutcome] = g._count._all;
+  const bySource: Record<PageViewSource, SourceBreakdown> = {
+    member_offer: emptyBreakdown(),
+    collage_image: emptyBreakdown(),
+  };
 
-  return { totalOpens, distinctMembers: distinct.length, counts, recent };
+  for (const g of grouped) {
+    const source = g.source as PageViewSource;
+    if (!bySource[source]) continue;
+    bySource[source].counts[g.outcome as PageViewOutcome] = g._count._all;
+    bySource[source].totalOpens += g._count._all;
+  }
+  for (const d of distinctBySource) {
+    const source = d.source as PageViewSource;
+    if (bySource[source]) bySource[source].distinctMembers += 1;
+  }
+
+  return { bySource, recent };
 }

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getPageViewReport, type PageViewOutcome } from "@/lib/stats";
+import { getPageViewReport, type PageViewOutcome, type PageViewSource } from "@/lib/stats";
 
 const COOKIE_NAME = "rk_admin_auth";
 
@@ -8,6 +8,11 @@ const OUTCOME_LABELS: Record<PageViewOutcome, string> = {
   sunset_only: "Sunset-only",
   lapsed: "Win-back",
   not_found: "Not found",
+};
+
+const SOURCE_LABELS: Record<PageViewSource, string> = {
+  member_offer: "Page views",
+  collage_image: "Collage images",
 };
 
 async function login(formData: FormData) {
@@ -76,20 +81,31 @@ export default async function AdminPage() {
         </form>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatTile label="Total opens" value={report.totalOpens} />
-        <StatTile label="Distinct members" value={report.distinctMembers} />
-        <StatTile label="Wrapped" value={report.counts.wrapped} />
-        <StatTile label="Sunset-only" value={report.counts.sunset_only} />
-        <StatTile label="Win-back (lapsed)" value={report.counts.lapsed} />
-        <StatTile label="Not found" value={report.counts.not_found} />
-      </div>
+      {(Object.keys(SOURCE_LABELS) as PageViewSource[]).map((source) => {
+        const breakdown = report.bySource[source];
+        return (
+          <div key={source} className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-brand/70">
+              {SOURCE_LABELS[source]}
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <StatTile label="Total" value={breakdown.totalOpens} />
+              <StatTile label="Distinct members" value={breakdown.distinctMembers} />
+              <StatTile label="Wrapped" value={breakdown.counts.wrapped} />
+              <StatTile label="Sunset-only" value={breakdown.counts.sunset_only} />
+              <StatTile label="Win-back (lapsed)" value={breakdown.counts.lapsed} />
+              <StatTile label="Not found" value={breakdown.counts.not_found} />
+            </div>
+          </div>
+        );
+      })}
 
       <section className="overflow-hidden rounded-xl border border-brand/10">
         <table className="w-full text-left text-sm">
           <thead className="bg-brand/5 text-xs uppercase tracking-wide text-brand/60">
             <tr>
               <th className="px-4 py-2 font-medium">When</th>
+              <th className="px-4 py-2 font-medium">Source</th>
               <th className="px-4 py-2 font-medium">Outcome</th>
               <th className="px-4 py-2 font-medium">Param</th>
               <th className="px-4 py-2 font-medium">Identifier</th>
@@ -101,6 +117,9 @@ export default async function AdminPage() {
                 <td className="whitespace-nowrap px-4 py-2 text-brand/70">
                   {row.viewedAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
                 </td>
+                <td className="px-4 py-2 text-brand/70">
+                  {SOURCE_LABELS[row.source as PageViewSource] ?? row.source}
+                </td>
                 <td className="px-4 py-2 text-brand">{OUTCOME_LABELS[row.outcome as PageViewOutcome] ?? row.outcome}</td>
                 <td className="px-4 py-2 text-brand/70">{row.paramName}</td>
                 <td className="px-4 py-2 font-mono text-xs text-brand/70">{row.identifier}</td>
@@ -108,7 +127,7 @@ export default async function AdminPage() {
             ))}
             {report.recent.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-brand/50">
+                <td colSpan={5} className="px-4 py-6 text-center text-brand/50">
                   No opens logged yet.
                 </td>
               </tr>
