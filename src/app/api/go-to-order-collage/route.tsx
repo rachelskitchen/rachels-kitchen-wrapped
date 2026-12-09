@@ -98,22 +98,49 @@ export async function GET(request: NextRequest) {
     const lapsedMember = member ? await findLapsedMember(member) : null;
 
     if (lapsedMember) {
-      const logo = await loadImageDataUri("rk-logo.png", "image/png");
+      // No purchase history means no personal photos to draw on, so this
+      // uses a fixed, broadly appealing spread of real menu photos instead —
+      // food, not a logo, is what should sell someone on coming back.
+      const backdropFiles = ["arugula-pear-salad.jpg", "bbq-chicken-wrap.jpg", "buttermilk-pancakes.jpg"];
+      const backdropPhotos = await Promise.all(
+        backdropFiles.map((f) => loadImageDataUri(`menu-images/${f}`, "image/jpeg"))
+      );
+      const tileWidth = WIDTH / backdropPhotos.length;
       const winBack = new ImageResponse(
         (
           <div
             style={{
               width: WIDTH,
               height: HEIGHT,
+              position: "relative",
               display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
               background: BG,
-              padding: "0 40px",
-              textAlign: "center",
+              overflow: "hidden",
             }}
           >
+            <div style={{ position: "absolute", top: 0, left: 0, display: "flex" }}>
+              {backdropPhotos.map((src, i) => (
+                <img
+                  key={i}
+                  src={src}
+                  width={tileWidth}
+                  height={HEIGHT}
+                  style={{ objectFit: "cover", opacity: 0.5 }}
+                />
+              ))}
+            </div>
+            <div
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                display: "flex",
+                background: "linear-gradient(180deg, rgba(10,22,40,0.55) 0%, rgba(10,22,40,0.9) 100%)",
+              }}
+            />
+
             <div
               style={{
                 position: "absolute",
@@ -129,31 +156,46 @@ export async function GET(request: NextRequest) {
             >
               Rachel&apos;s Kitchen, Wrapped
             </div>
-            <img src={logo} width={64} height={64} />
+
             <div
               style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
                 display: "flex",
-                marginTop: 18,
-                fontSize: 30,
-                fontWeight: 800,
-                color: "#ffffff",
-                lineHeight: 1.2,
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "0 40px",
+                textAlign: "center",
               }}
             >
-              {lapsedMember.firstName
-                ? `We missed you in 2026, ${lapsedMember.firstName}`
-                : "We missed you in 2026"}
-            </div>
-            <div
-              style={{
-                display: "flex",
-                marginTop: 10,
-                fontSize: 20,
-                fontWeight: 500,
-                color: ACCENT,
-              }}
-            >
-              Looking forward to seeing you in 2027
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: 30,
+                  fontWeight: 800,
+                  color: "#ffffff",
+                  lineHeight: 1.2,
+                }}
+              >
+                {lapsedMember.firstName
+                  ? `We missed you in 2026, ${lapsedMember.firstName}`
+                  : "We missed you in 2026"}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  marginTop: 10,
+                  fontSize: 20,
+                  fontWeight: 500,
+                  color: ACCENT,
+                }}
+              >
+                Looking forward to seeing you in 2027
+              </div>
             </div>
           </div>
         ),

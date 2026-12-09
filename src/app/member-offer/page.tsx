@@ -49,9 +49,7 @@ export default async function MemberOfferPage({
           <div className="flex flex-col items-center gap-3 text-center">
             <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
             <p className="holiday-title font-display text-lg tracking-wide text-brand">Your Wrapped</p>
-            <h1 className="text-3xl font-bold">
-              {lapsedMember.firstName ? `Hey ${lapsedMember.firstName}, it’s been a while` : "It’s been a while"}
-            </h1>
+            {lapsedMember.firstName && <h1 className="text-3xl font-bold">Hey {lapsedMember.firstName}!</h1>}
           </div>
 
           <section className="overflow-hidden rounded-2xl bg-white/10">
