@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
-import { getMemberWrapped, getMemberCollageItems } from "@/lib/stats";
+import { getMemberCollageData } from "@/lib/stats";
 import { layoutCollage } from "@/lib/collage-layout";
 
 // Used as a Dynamic Url image source in Como email campaigns. Como fetches
@@ -88,10 +88,10 @@ export async function GET(request: NextRequest) {
     request.nextUrl.searchParams.get("memberkey")?.trim();
   const fonts = await loadFonts();
 
-  const wrapped = member ? await getMemberWrapped(member) : null;
-  const items = wrapped && member ? await getMemberCollageItems(member) : [];
+  const data = member ? await getMemberCollageData(member) : null;
+  const items = data?.items ?? [];
 
-  if (!wrapped || items.length === 0) {
+  if (!data || items.length === 0) {
     const logo = await loadImageDataUri("rk-logo.png", "image/png");
     const placeholder = new ImageResponse(
       (
@@ -242,7 +242,7 @@ export async function GET(request: NextRequest) {
               letterSpacing: 1,
             }}
           >
-            Hey {wrapped.firstName}, your go-to order
+            Hey {data.firstName}, your go-to order
           </div>
           <div
             style={{
@@ -253,7 +253,7 @@ export async function GET(request: NextRequest) {
               marginTop: 2,
             }}
           >
-            {wrapped.favoriteItem}
+            {data.favoriteItem}
           </div>
         </div>
       </div>

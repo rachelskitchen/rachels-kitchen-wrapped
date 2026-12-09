@@ -302,25 +302,44 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
 
 export type CollageItem = { name: string; count: number; image: string };
 
-// Every item a member has ordered that we have a real photo for, ranked by
-// how often they ordered it — items with no matching menu photo are left
-// out entirely, since there's nothing to put in the collage for them.
-export async function getMemberCollageItems(memberIdentifier: string, limit = 9): Promise<CollageItem[]> {
+export type MemberCollageData = {
+  firstName: string;
+  favoriteItem: string;
+  items: CollageItem[];
+};
+
+// Everything the go-to-order-collage route needs, from one purchase fetch.
+// It used to call getMemberWrapped (for firstName/favoriteItem) and a
+// separate getMemberCollageItems (for the photo tiles) — each ran its own
+// identical findMany for the same member, doubling DB load on a route that
+// Como hits once per recipient per campaign send. favoriteItem is still
+// ranked across every item (an un-photographed dish can still be "the
+// favorite" in the caption); only the tiles themselves are limited to items
+// with a real menu photo, since there's nothing to draw for the rest.
+export async function getMemberCollageData(
+  memberIdentifier: string,
+  limit = 9
+): Promise<MemberCollageData | null> {
   const id = memberIdentifier.trim();
   const purchases = await prisma.purchase.findMany({
     where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
     orderBy: { ticketDate: "asc" },
   });
-  if (purchases.length === 0) return [];
+  if (purchases.length === 0) return null;
 
   const tickets = buildTickets(purchases);
   const itemCounts = countItems(tickets);
+  const ranked = [...itemCounts.values()].sort((a, b) => b.count - a.count);
 
   const withImages: CollageItem[] = [];
-  for (const { display, count } of itemCounts.values()) {
+  for (const { display, count } of ranked) {
     const image = findMenuImage(display);
     if (image) withImages.push({ name: display, count, image });
   }
 
-  return withImages.sort((a, b) => b.count - a.count).slice(0, limit);
+  return {
+    firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
+    favoriteItem: ranked[0]?.display ?? "No favorite yet",
+    items: withImages.slice(0, limit),
+  };
 }
