@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { getMemberWrapped, getMemberVisitPattern, findLapsedMember } from "@/lib/stats";
+import { getMemberWrapped, getMemberVisitPattern, findLapsedMember, recordPageView } from "@/lib/stats";
 
 export default async function MemberOfferPage({
   searchParams,
@@ -11,12 +11,9 @@ export default async function MemberOfferPage({
   // of its own features built the link — "member" (Como Member ID, from the
   // Dynamic Url mechanism) or "memberkey" (Membership Key, from Web Views) —
   // so accept either and let the lookup itself match whichever ID it is.
-  const member =
-    typeof rawParams.member === "string"
-      ? rawParams.member
-      : typeof rawParams.memberkey === "string"
-        ? rawParams.memberkey
-        : undefined;
+  const paramName =
+    typeof rawParams.member === "string" ? "member" : typeof rawParams.memberkey === "string" ? "memberkey" : undefined;
+  const member = paramName === "member" ? (rawParams.member as string) : paramName === "memberkey" ? (rawParams.memberkey as string) : undefined;
   const memberIdentifier = member?.trim();
   const wrapped = memberIdentifier ? await getMemberWrapped(memberIdentifier) : null;
   const visitPattern = memberIdentifier ? await getMemberVisitPattern(memberIdentifier) : null;
@@ -41,6 +38,14 @@ export default async function MemberOfferPage({
       wrapped ? wrapped.firstName : lapsedMember ? "lapsed member" : "not found"
     }`
   );
+
+  if (memberIdentifier && paramName) {
+    recordPageView(
+      memberIdentifier,
+      paramName,
+      wrapped ? (isSunsetOnly ? "sunset_only" : "wrapped") : lapsedMember ? "lapsed" : "not_found"
+    );
+  }
 
   if (!wrapped) {
     if (lapsedMember) {

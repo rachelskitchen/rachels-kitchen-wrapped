@@ -57,6 +57,23 @@ model Member {
   @@index([membershipKey])
 }
 
+// One row per time someone opens their Wrapped link — a durable log of opens
+// the way the dev server's console output never could be, since Vercel
+// doesn't keep that around. Stores the raw identifier straight off the query
+// string rather than resolving it to a member first, so an open from a bad
+// or unknown link still gets logged instead of silently vanishing.
+model PageView {
+  id           Int      @id @default(autoincrement())
+  identifier   String
+  paramName    String
+  outcome      String
+  detail       String?
+  viewedAt     DateTime @default(now())
+
+  @@index([identifier])
+  @@index([viewedAt])
+}
+
 // One row per ticket (visit), separate from Purchase's one-row-per-line-item
 // export — this one carries the exact clock time of each visit instead of
 // just a date, which the line-item export doesn't have. Used only to work

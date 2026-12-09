@@ -357,3 +357,18 @@ export async function findLapsedMember(memberIdentifier: string): Promise<Lapsed
   if (!member) return null;
   return { firstName: member.firstName ? toTitleCase(member.firstName) : null };
 }
+
+export type PageViewOutcome = "wrapped" | "sunset_only" | "lapsed" | "not_found";
+
+// Fire-and-forget: a logging failure (e.g. a blip talking to the database)
+// should never be the reason a member's own page fails to load.
+export function recordPageView(
+  identifier: string,
+  paramName: string,
+  outcome: PageViewOutcome,
+  detail?: string
+): void {
+  prisma.pageView
+    .create({ data: { identifier, paramName, outcome, detail } })
+    .catch((err) => console.error("[recordPageView] failed to log page view", err));
+}
