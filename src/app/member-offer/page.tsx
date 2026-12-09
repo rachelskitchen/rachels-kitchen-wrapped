@@ -96,15 +96,21 @@ export default async function MemberOfferPage({
         </div>
       </section>
 
-      <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
-        <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
-        <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
-        {wrapped.locationsVisited > 1 && (
-          <p className="mt-2 text-sm text-white/70">
-            {wrapped.locationStyle}, {wrapped.locationsVisited} locations and counting
-          </p>
-        )}
-      </section>
+      {/* Sunset has closed — naming it as someone's home base reads as if
+          it's still open, so this card is skipped for them entirely rather
+          than pointed at a location that no longer exists. They still get a
+          location nudge, just in the closing panel below instead. */}
+      {wrapped.favoriteLocation !== "Sunset" && (
+        <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
+          <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
+          <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
+          {wrapped.locationsVisited > 1 && (
+            <p className="mt-2 text-sm text-white/70">
+              {wrapped.locationStyle}, {wrapped.locationsVisited} locations and counting
+            </p>
+          )}
+        </section>
+      )}
 
       {visitPattern && (
         <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
@@ -130,24 +136,36 @@ export default async function MemberOfferPage({
         </section>
       )}
 
-      {wrapped.popularWithFans && (
-        // The closing beat: a 2026 recap leads naturally into a nudge
-        // toward 2027, so this gets the same bold color-block treatment as
-        // the hero visit count instead of blending in as just another stat
-        // card. The white-outline "holiday-title" effect is reserved for
-        // short text like "205" — it smears on longer item names, so plain
-        // bold text carries the actual recommendations here.
+      {/* The closing beat: a 2026 recap leads naturally into a nudge toward
+          2027, so this gets the same bold color-block treatment as the hero
+          visit count instead of blending in as just another stat card. The
+          white-outline "holiday-title" effect is reserved for short text
+          like "205" — it smears on longer text, so plain bold text carries
+          the actual message here. For a Sunset regular, a dish suggestion
+          means nothing without first telling them where to go, so this spot
+          becomes a location nudge instead of the item recommendation. */}
+      {wrapped.favoriteLocation === "Sunset" ? (
         <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
           <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
-          <div className="flex flex-col gap-1">
-            {wrapped.popularWithFans.map((item) => (
-              <p key={item} className="text-xl font-bold">
-                {item}
-              </p>
-            ))}
-          </div>
-          <p className="text-sm text-white/80">Popular with other {wrapped.favoriteItem} fans</p>
+          <p className="text-xl font-bold">Visit one of our 6 Traditional Valley locations</p>
+          <p className="text-sm text-white/80">
+            Our Sunset location has closed &mdash; we&rsquo;d love to see you at another one.
+          </p>
         </section>
+      ) : (
+        wrapped.popularWithFans && (
+          <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
+            <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
+            <div className="flex flex-col gap-1">
+              {wrapped.popularWithFans.map((item) => (
+                <p key={item} className="text-xl font-bold">
+                  {item}
+                </p>
+              ))}
+            </div>
+            <p className="text-sm text-white/80">Popular with other {wrapped.favoriteItem} fans</p>
+          </section>
+        )
       )}
 
       <p className="mt-2 text-center text-sm text-white/60">
