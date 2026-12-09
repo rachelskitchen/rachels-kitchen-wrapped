@@ -20,6 +20,12 @@ export default async function MemberOfferPage({
   const memberIdentifier = member?.trim();
   const wrapped = memberIdentifier ? await getMemberWrapped(memberIdentifier) : null;
   const visitPattern = memberIdentifier ? await getMemberVisitPattern(memberIdentifier) : null;
+  // Sunset is closed. Anyone whose home base is Sunset but who has also
+  // visited elsewhere already has somewhere else to go, so they get the
+  // ordinary page; only someone who only ever knew Sunset needs the
+  // closure callout instead of a now-meaningless dish recommendation.
+  const isSunsetHomeBase = wrapped?.favoriteLocation === "Sunset";
+  const isSunsetOnly = isSunsetHomeBase && wrapped!.locationsVisited === 1;
 
   // Vercel's own CDN/function logs never keep the query string (by design,
   // since it can carry PII) — so this is the only way to see which member a
@@ -73,14 +79,19 @@ export default async function MemberOfferPage({
       </div>
 
       <section className="flex flex-col items-center gap-1 overflow-hidden rounded-2xl bg-white/10 text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG/JPEG from our own API, not a static asset next/image can optimize */}
-        <img
-          src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
-          alt={wrapped.favoriteItem}
-          width={600}
-          height={350}
-          className="w-full object-cover"
-        />
+        {/* The collage is built from their own order photos, but a Sunset
+            home base means those photos are tied to a store that's gone —
+            skip the image and keep just the text for this group. */}
+        {!isSunsetHomeBase && (
+          // eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG/JPEG from our own API, not a static asset next/image can optimize
+          <img
+            src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
+            alt={wrapped.favoriteItem}
+            width={600}
+            height={350}
+            className="w-full object-cover"
+          />
+        )}
         <div className="flex flex-col items-center gap-1 px-6 py-6">
           <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your go-to order</p>
           <p className="text-2xl font-bold text-accent">{wrapped.favoriteItem}</p>
@@ -100,7 +111,7 @@ export default async function MemberOfferPage({
           it's still open, so this card is skipped for them entirely rather
           than pointed at a location that no longer exists. They still get a
           location nudge, just in the closing panel below instead. */}
-      {wrapped.favoriteLocation !== "Sunset" && (
+      {!isSunsetHomeBase && (
         <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
           <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
           <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
@@ -141,10 +152,13 @@ export default async function MemberOfferPage({
           visit count instead of blending in as just another stat card. The
           white-outline "holiday-title" effect is reserved for short text
           like "205" — it smears on longer text, so plain bold text carries
-          the actual message here. For a Sunset regular, a dish suggestion
-          means nothing without first telling them where to go, so this spot
-          becomes a location nudge instead of the item recommendation. */}
-      {wrapped.favoriteLocation === "Sunset" ? (
+          the actual message here. For someone who only ever knew Sunset, a
+          dish suggestion means nothing without first telling them where to
+          go, so this spot becomes a location nudge instead — but only for
+          them; a Sunset regular who already visits other locations gets the
+          ordinary recommendation, since they don't need pointing anywhere
+          new. */}
+      {isSunsetOnly ? (
         <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
           <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
           <p className="text-xl font-bold">Visit one of our 6 Traditional Valley locations</p>
