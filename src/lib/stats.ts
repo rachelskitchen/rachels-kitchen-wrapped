@@ -343,3 +343,17 @@ export async function getMemberCollageData(
     items: withImages.slice(0, limit),
   };
 }
+
+export type LapsedMember = { firstName: string | null };
+
+// Purchase has nothing for this id when a member simply hasn't ordered in
+// 2026 - this is what tells that apart from a bad/unknown link, by checking
+// the full Como roster instead.
+export async function findLapsedMember(memberIdentifier: string): Promise<LapsedMember | null> {
+  const id = memberIdentifier.trim();
+  const member = await prisma.member.findFirst({
+    where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
+  });
+  if (!member) return null;
+  return { firstName: member.firstName ? toTitleCase(member.firstName) : null };
+}

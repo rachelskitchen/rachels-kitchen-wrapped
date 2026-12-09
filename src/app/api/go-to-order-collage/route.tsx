@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
-import { getMemberCollageData } from "@/lib/stats";
+import { getMemberCollageData, findLapsedMember } from "@/lib/stats";
 import { layoutCollage } from "@/lib/collage-layout";
 
 // Used as a Dynamic Url image source in Como email campaigns. Como fetches
@@ -92,6 +92,76 @@ export async function GET(request: NextRequest) {
   const items = data?.items ?? [];
 
   if (!data || items.length === 0) {
+    // No purchase data at all. Tell apart a real member who just hasn't
+    // ordered in 2026 (show the win-back message) from an unknown/bad link
+    // (show the plain logo, same as always) by checking the full roster.
+    const lapsedMember = member ? await findLapsedMember(member) : null;
+
+    if (lapsedMember) {
+      const logo = await loadImageDataUri("rk-logo.png", "image/png");
+      const winBack = new ImageResponse(
+        (
+          <div
+            style={{
+              width: WIDTH,
+              height: HEIGHT,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              background: BG,
+              padding: "0 40px",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                top: 18,
+                left: 22,
+                display: "flex",
+                fontSize: 12,
+                fontWeight: 600,
+                letterSpacing: 2,
+                color: ACCENT,
+                textTransform: "uppercase",
+              }}
+            >
+              Rachel&apos;s Kitchen, Wrapped
+            </div>
+            <img src={logo} width={64} height={64} />
+            <div
+              style={{
+                display: "flex",
+                marginTop: 18,
+                fontSize: 30,
+                fontWeight: 800,
+                color: "#ffffff",
+                lineHeight: 1.2,
+              }}
+            >
+              {lapsedMember.firstName
+                ? `We missed you in 2026, ${lapsedMember.firstName}`
+                : "We missed you in 2026"}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                marginTop: 10,
+                fontSize: 20,
+                fontWeight: 500,
+                color: ACCENT,
+              }}
+            >
+              Looking forward to seeing you in 2027
+            </div>
+          </div>
+        ),
+        { width: WIDTH, height: HEIGHT, fonts }
+      );
+      return toCachedJpegResponse(winBack);
+    }
+
     const logo = await loadImageDataUri("rk-logo.png", "image/png");
     const placeholder = new ImageResponse(
       (

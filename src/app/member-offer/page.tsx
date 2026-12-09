@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { getMemberWrapped, getMemberVisitPattern } from "@/lib/stats";
+import { getMemberWrapped, getMemberVisitPattern, findLapsedMember } from "@/lib/stats";
 
 export default async function MemberOfferPage({
   searchParams,
@@ -20,6 +20,10 @@ export default async function MemberOfferPage({
   const memberIdentifier = member?.trim();
   const wrapped = memberIdentifier ? await getMemberWrapped(memberIdentifier) : null;
   const visitPattern = memberIdentifier ? await getMemberVisitPattern(memberIdentifier) : null;
+  // Purchase has nothing for a member who simply hasn't ordered in 2026 —
+  // checked only when the purchase-based lookup came up empty, so this
+  // never runs for the common case.
+  const lapsedMember = !wrapped && memberIdentifier ? await findLapsedMember(memberIdentifier) : null;
   // Sunset is closed. Anyone whose home base is Sunset but who has also
   // visited elsewhere already has somewhere else to go, so they get the
   // ordinary page; only someone who only ever knew Sunset needs the
@@ -33,10 +37,51 @@ export default async function MemberOfferPage({
   // (not just the "member" key we expect) so an unexpected param name or
   // extra junk shows up instead of just reading as "(none)".
   console.log(
-    `[member-offer] raw=${JSON.stringify(rawParams)} resolved=${wrapped ? wrapped.firstName : "not found"}`
+    `[member-offer] raw=${JSON.stringify(rawParams)} resolved=${
+      wrapped ? wrapped.firstName : lapsedMember ? "lapsed member" : "not found"
+    }`
   );
 
   if (!wrapped) {
+    if (lapsedMember) {
+      return (
+        <main className="holiday-sky mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
+            <p className="holiday-title font-display text-lg tracking-wide text-brand">Your Wrapped</p>
+            <h1 className="text-3xl font-bold">
+              {lapsedMember.firstName ? `Hey ${lapsedMember.firstName}, it’s been a while` : "It’s been a while"}
+            </h1>
+          </div>
+
+          <section className="overflow-hidden rounded-2xl bg-white/10">
+            {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered JPEG from our own API, not a static asset next/image can optimize */}
+            <img
+              src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
+              alt="We missed you in 2026"
+              width={600}
+              height={350}
+              className="w-full object-cover"
+            />
+          </section>
+
+          <p className="text-center text-sm text-white/70">
+            We don&rsquo;t have any 2026 visits on file for you &mdash; but 2027 is a clean slate.
+          </p>
+
+          <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
+            <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
+            <p className="text-xl font-bold">Come see us at any of our 7 locations</p>
+            <p className="text-sm text-white/80">We&rsquo;d love to catch up over a meal.</p>
+          </section>
+
+          <p className="mt-2 text-center text-sm text-white/60">
+            Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more good meals ahead.
+          </p>
+        </main>
+      );
+    }
+
     return (
       <main className="holiday-sky flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
         <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={120} height={120} priority />
