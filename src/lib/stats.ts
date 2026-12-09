@@ -372,3 +372,28 @@ export function recordPageView(
     .create({ data: { identifier, paramName, outcome, detail } })
     .catch((err) => console.error("[recordPageView] failed to log page view", err));
 }
+
+export type PageViewReport = {
+  totalOpens: number;
+  distinctMembers: number;
+  counts: Record<PageViewOutcome, number>;
+  recent: { identifier: string; paramName: string; outcome: string; viewedAt: Date }[];
+};
+
+export async function getPageViewReport(recentLimit = 200): Promise<PageViewReport> {
+  const [grouped, distinct, recent, totalOpens] = await Promise.all([
+    prisma.pageView.groupBy({ by: ["outcome"], _count: { _all: true } }),
+    prisma.pageView.findMany({ distinct: ["identifier"], select: { identifier: true } }),
+    prisma.pageView.findMany({
+      orderBy: { viewedAt: "desc" },
+      take: recentLimit,
+      select: { identifier: true, paramName: true, outcome: true, viewedAt: true },
+    }),
+    prisma.pageView.count(),
+  ]);
+
+  const counts: Record<PageViewOutcome, number> = { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0 };
+  for (const g of grouped) counts[g.outcome as PageViewOutcome] = g._count._all;
+
+  return { totalOpens, distinctMembers: distinct.length, counts, recent };
+}

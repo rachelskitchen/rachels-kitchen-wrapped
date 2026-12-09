@@ -17,6 +17,14 @@ Open http://localhost:3000. Needs a `DATABASE_URL` (and `DATABASE_URL_UNPOOLED`)
 pointing at the Neon Postgres database — see `.env` (gitignored; pull the
 values from the Neon dashboard or `neon deploy`).
 
+## Admin page
+
+`/admin` shows how many Wrapped links have been opened, broken down by
+outcome (regular, sunset-only, win-back, not found), plus a log of recent
+opens. It's gated by a single shared password — set `ADMIN_PASSWORD` in
+`.env` locally and as a Vercel environment variable for the live site.
+Logging in sets a 30-day cookie; "Log out" clears it.
+
 ## The data
 
 Purchase history has come from two different exports so far — only load the

@@ -1,0 +1,132 @@
+import { cookies } from "next/headers";
+import { getPageViewReport, type PageViewOutcome } from "@/lib/stats";
+
+const COOKIE_NAME = "rk_admin_auth";
+
+const OUTCOME_LABELS: Record<PageViewOutcome, string> = {
+  wrapped: "Wrapped",
+  sunset_only: "Sunset-only",
+  lapsed: "Win-back",
+  not_found: "Not found",
+};
+
+async function login(formData: FormData) {
+  "use server";
+  const password = formData.get("password");
+  const expected = process.env.ADMIN_PASSWORD;
+  if (expected && typeof password === "string" && password === expected) {
+    const store = await cookies();
+    store.set(COOKIE_NAME, expected, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 30,
+      path: "/admin",
+    });
+  }
+}
+
+async function logout() {
+  "use server";
+  const store = await cookies();
+  store.delete(COOKIE_NAME);
+}
+
+export default async function AdminPage() {
+  const store = await cookies();
+  const expected = process.env.ADMIN_PASSWORD;
+  const isAuthed = !!expected && store.get(COOKIE_NAME)?.value === expected;
+
+  if (!isAuthed) {
+    return (
+      <main
+        className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8"
+        style={{ fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "normal", fontWeight: 400 }}
+      >
+        <form action={login} className="flex w-full max-w-xs flex-col gap-3">
+          <h1 className="text-center text-lg font-semibold text-brand">Admin</h1>
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            autoFocus
+            className="rounded-lg border border-brand/20 px-3 py-2 text-sm"
+          />
+          <button type="submit" className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-brand-light">
+            Log in
+          </button>
+        </form>
+      </main>
+    );
+  }
+
+  const report = await getPageViewReport();
+
+  return (
+    <main
+      className="mx-auto flex min-h-full w-full max-w-3xl flex-1 flex-col gap-6 px-5 py-10"
+      style={{ fontFamily: "Arial, Helvetica, sans-serif", fontStyle: "normal", fontWeight: 400 }}
+    >
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold text-brand">Wrapped page opens</h1>
+        <form action={logout}>
+          <button type="submit" className="text-sm text-brand/60 underline">
+            Log out
+          </button>
+        </form>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile label="Total opens" value={report.totalOpens} />
+        <StatTile label="Distinct members" value={report.distinctMembers} />
+        <StatTile label="Wrapped" value={report.counts.wrapped} />
+        <StatTile label="Sunset-only" value={report.counts.sunset_only} />
+        <StatTile label="Win-back (lapsed)" value={report.counts.lapsed} />
+        <StatTile label="Not found" value={report.counts.not_found} />
+      </div>
+
+      <section className="overflow-hidden rounded-xl border border-brand/10">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-brand/5 text-xs uppercase tracking-wide text-brand/60">
+            <tr>
+              <th className="px-4 py-2 font-medium">When</th>
+              <th className="px-4 py-2 font-medium">Outcome</th>
+              <th className="px-4 py-2 font-medium">Param</th>
+              <th className="px-4 py-2 font-medium">Identifier</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.recent.map((row, i) => (
+              <tr key={i} className="border-t border-brand/10">
+                <td className="whitespace-nowrap px-4 py-2 text-brand/70">
+                  {row.viewedAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+                </td>
+                <td className="px-4 py-2 text-brand">{OUTCOME_LABELS[row.outcome as PageViewOutcome] ?? row.outcome}</td>
+                <td className="px-4 py-2 text-brand/70">{row.paramName}</td>
+                <td className="px-4 py-2 font-mono text-xs text-brand/70">{row.identifier}</td>
+              </tr>
+            ))}
+            {report.recent.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-6 text-center text-brand/50">
+                  No opens logged yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+
+      <p className="text-xs text-brand/50">Showing the most recent {report.recent.length} opens.</p>
+    </main>
+  );
+}
+
+function StatTile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-xl bg-white px-4 py-3 shadow-sm">
+      <p className="text-2xl font-semibold text-brand">{value}</p>
+      <p className="text-xs uppercase tracking-wide text-brand/60">{label}</p>
+    </div>
+  );
+}
