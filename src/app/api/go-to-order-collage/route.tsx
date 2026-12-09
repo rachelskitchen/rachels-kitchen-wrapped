@@ -16,7 +16,11 @@ import { layoutCollage } from "@/lib/collage-layout";
 const WIDTH = 600;
 const HEIGHT = 350;
 const CAPTION_HEIGHT = 96;
-const BG = "#171717";
+// Matches the translucent navy card (bg-white/10 over the holiday-sky
+// gradient) this image sits inside on the member-offer page, so the photo
+// collage blends into its card instead of showing a flat seam above the
+// caption strip.
+const BG = "#27446a";
 const ACCENT = "#bde23b";
 
 let fontsPromise: Promise<
