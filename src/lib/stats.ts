@@ -172,7 +172,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   const distinctItemsCount = itemCounts.size;
   const topItems = [...itemCounts.values()]
     .sort((a, b) => b.count - a.count)
-    .slice(0, 3)
+    .slice(0, 5)
     .map((i) => ({ name: i.display, count: i.count }));
 
   const locationVisits = new Map<string, number>();

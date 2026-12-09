@@ -366,7 +366,7 @@ export async function GET(request: NextRequest) {
               letterSpacing: 1,
             }}
           >
-            Hey {data.firstName}, your go-to order
+            Hey {data.firstName}, your top item
           </div>
           <div
             style={{

@@ -143,17 +143,14 @@ export default async function MemberOfferPage({
           />
         )}
         <div className="flex flex-col items-center gap-1 px-6 py-6">
-          <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your go-to order</p>
-          <p className="font-display text-2xl font-extrabold text-brand">{wrapped.favoriteItem}</p>
-          {wrapped.topItems.length > 1 && (
-            <p className="mt-2 text-sm text-brand/70">
-              Also on repeat:{" "}
-              {wrapped.topItems
-                .slice(1)
-                .map((i) => i.name)
-                .join(", ")}
-            </p>
-          )}
+          <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your Top Items</p>
+          <div className="mt-1 flex flex-col items-center gap-1">
+            {wrapped.topItems.map((item) => (
+              <p key={item.name} className="font-display text-xl font-extrabold text-brand">
+                {item.name}
+              </p>
+            ))}
+          </div>
         </div>
       </section>
 
