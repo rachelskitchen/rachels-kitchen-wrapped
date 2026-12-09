@@ -39,7 +39,7 @@ const DISH_KEYWORDS = [
   "scramble", "pasta", "panini", "quesadilla", "platter", "melt", "club",
   "omelet", "latte", "parfait", "oatmeal", "pancake", "waffle", "toast",
   "tea", "lemonade", "coffee", "fountain drink", "juice", "soda", "cookie",
-  "brownie",
+  "brownie", "fettuccine", "alfredo",
 ];
 
 // A size label like "Medium (16 oz)" is a modifier on whatever drink it rode

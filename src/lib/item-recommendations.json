@@ -1,35 +1,23 @@
 {
-  "chinese chicken salad": [
-    "Chicken Caesar Wrap",
-    "Smoked Turkey & Avocado Sandwich"
-  ],
-  "breakfast wrap": [
-    "Breakfast Burrito",
-    "Protein Lover’s Scramble"
+  "two eggs with bacon": [
+    "Caesar Salad",
+    "Albacore Tuna Sandwich"
   ],
   "chicken caesar wrap": [
     "Smoked Turkey & Avocado Sandwich",
     "Turkey Club"
   ],
+  "fettuccine alfredo": [
+    "Chicken Caesar Wrap",
+    "Turkey Club"
+  ],
+  "chinese chicken salad": [
+    "Chicken Caesar Wrap",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
   "peanut butter blast": [
     "Chicken Caesar Wrap",
     "Breakfast Wrap"
-  ],
-  "albacore tuna salad": [
-    "Chinese Chicken Salad",
-    "Chicken Caesar Wrap"
-  ],
-  "signature pasta": [
-    "Chicken Caesar Wrap",
-    "440 Sandwich"
-  ],
-  "avocado toast": [
-    "Breakfast Wrap",
-    "Breakfast Burrito"
-  ],
-  "create your own omelet": [
-    "Cobb Salad",
-    "Turkey Club"
   ],
   "cobb salad": [
     "Chinese Chicken Salad",
@@ -39,185 +27,201 @@
     "Turkey Club",
     "440 Sandwich"
   ],
-  "protein lover’s scramble": [
-    "Chinese Chicken Salad",
+  "create your own omelet": [
+    "Cobb Salad",
     "Turkey Club"
-  ],
-  "southwest grain bowl": [
-    "Chinese Chicken Salad",
-    "Chicken Caesar Wrap"
   ],
   "caesar salad": [
     "Chicken Caesar Wrap",
     "Chinese Chicken Salad"
   ],
-  "ryan’s pesto pasta": [
-    "Signature Pasta",
-    "Turkey Club"
-  ],
-  "440 sandwich": [
-    "Smoked Turkey & Avocado Sandwich",
-    "Turkey Club"
+  "chicken tender wrap": [
+    "Chicken Caesar Wrap",
+    "Smoked Turkey & Avocado Sandwich"
   ],
   "turkey club": [
     "Smoked Turkey & Avocado Sandwich",
     "Chicken Caesar Wrap"
   ],
-  "summer peach salad": [
-    "Arugula Pear Salad",
-    "Chicken Caesar Wrap"
-  ],
-  "the favorite": [
-    "Breakfast Burrito",
-    "Cobb Salad"
-  ],
-  "bbq chicken wrap": [
-    "Chicken Caesar Wrap",
-    "Smoked Turkey & Avocado Sandwich"
-  ],
-  "chicken tender wrap": [
-    "Chicken Caesar Wrap",
-    "Smoked Turkey & Avocado Sandwich"
-  ],
-  "vegetarian sandwich": [
-    "Turkey Club",
-    "Smoked Turkey & Avocado Sandwich"
-  ],
   "breakfast burrito": [
     "Breakfast Wrap",
-    "Chicken Caesar Wrap"
-  ],
-  "chop my salad": [
-    "Cobb Salad",
-    "Chinese Chicken Salad"
-  ],
-  "arugula pear salad": [
-    "Chicken Caesar Wrap",
-    "Chinese Chicken Salad"
-  ],
-  "albacore tuna wrap": [
-    "Chicken Caesar Wrap",
-    "Breakfast Wrap"
-  ],
-  "signature salad": [
-    "440 Sandwich",
-    "Cobb Salad"
-  ],
-  "rachel’s chicken salad": [
-    "Rachel’s Chicken Salad Sandwich",
-    "Chinese Chicken Salad"
-  ],
-  "grilled vegetable & chicken salad": [
-    "Turkey Club",
-    "Chinese Chicken Salad"
-  ],
-  "ryan's pesto pasta": [
-    "Signature Pasta",
     "Chicken Caesar Wrap"
   ],
   "kids turkey & swiss sandwich": [
     "Turkey Club",
     "Chicken Caesar Wrap"
   ],
-  "kids chicken tenders": [
-    "Chicken Caesar Wrap",
-    "Smoked Turkey & Avocado Sandwich"
-  ],
-  "fruit salad": [
-    "Smoked Turkey & Avocado Sandwich",
-    "Chinese Chicken Salad"
-  ],
-  "albacore tuna sandwich": [
-    "Rachel’s Chicken Salad",
-    "Chinese Chicken Salad"
-  ],
-  "oatmeal - steel cut": [
-    "Arugula Pear Salad",
-    "440 Sandwich"
-  ],
-  "chopped salad": [
-    "Chicken Caesar Wrap",
-    "Turkey Club"
-  ],
-  "two eggs with bacon": [
-    "Caesar Salad",
-    "Albacore Tuna Sandwich"
-  ],
-  "sandwiches & wraps serves 12-15": [
-    "Turkey Club",
-    "Cobb Salad Box Lunch"
-  ],
-  "avocado toast*": [
-    "Steel-Cut Oatmeal",
-    "Protein Lover’s Scramble"
-  ],
-  "kids grilled cheese": [
-    "Avocado Toast",
-    "Arugula Pear Salad"
+  "breakfast wrap": [
+    "Breakfast Burrito",
+    "Avocado Toast"
   ],
   "rachel’s chicken salad sandwich": [
     "Smoked Turkey & Avocado Sandwich",
     "Rachel’s Chicken Salad"
   ],
+  "fruit salad": [
+    "Smoked Turkey & Avocado Sandwich",
+    "Chinese Chicken Salad"
+  ],
+  "440 sandwich": [
+    "Turkey Club",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "kids chicken tenders": [
+    "Chicken Caesar Wrap",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "grilled vegetable & chicken salad": [
+    "Turkey Club",
+    "Chinese Chicken Salad"
+  ],
+  "the favorite": [
+    "Breakfast Burrito",
+    "Chicken Caesar Wrap"
+  ],
+  "protein lover’s scramble": [
+    "Chinese Chicken Salad",
+    "Turkey Club"
+  ],
+  "albacore tuna salad": [
+    "Chinese Chicken Salad",
+    "Chicken Caesar Wrap"
+  ],
+  "southwest grain bowl": [
+    "Chicken Caesar Wrap",
+    "Chinese Chicken Salad"
+  ],
+  "arugula pear salad": [
+    "Chicken Caesar Wrap",
+    "Chinese Chicken Salad"
+  ],
+  "rachel’s chicken salad": [
+    "Rachel’s Chicken Salad Sandwich",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "ryan's pesto pasta": [
+    "Signature Pasta",
+    "Fettuccine Alfredo"
+  ],
+  "bbq chicken wrap": [
+    "Chicken Caesar Wrap",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "kids grilled cheese": [
+    "Avocado Toast",
+    "Arugula Pear Salad"
+  ],
+  "ryan’s pesto pasta": [
+    "Signature Pasta",
+    "Turkey Club"
+  ],
+  "signature pasta": [
+    "Fettuccine Alfredo",
+    "Turkey Club"
+  ],
+  "albacore tuna wrap": [
+    "Chicken Caesar Wrap",
+    "Breakfast Wrap"
+  ],
+  "albacore tuna sandwich": [
+    "Chinese Chicken Salad",
+    "Fettuccine Alfredo"
+  ],
+  "avocado toast": [
+    "Rachel’s Chicken Salad",
+    "Breakfast Burrito"
+  ],
+  "signature salad": [
+    "Cobb Salad",
+    "Turkey Club"
+  ],
+  "vegetarian sandwich": [
+    "Turkey Club",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "oatmeal - steel cut": [
+    "Protein Lover’s Scramble",
+    "Create Your Own Omelet"
+  ],
   "soup & ½ sandwich": [
     "Turkey Club",
     "Albacore Tuna Sandwich"
-  ],
-  "kids penne pasta": [
-    "Chicken Caesar Wrap",
-    "Half Cobb Salad"
-  ],
-  "sweet citrus salmon grain bowl": [
-    "Chinese Chicken Salad",
-    "Chicken Tender Wrap"
-  ],
-  "oatmeal - old fashioned": [
-    "Protein Lover’s Scramble",
-    "Chicken Caesar Wrap"
-  ],
-  "oatmeal raisin cookie": [
-    "Cobb Salad",
-    "Breakfast Burrito"
-  ],
-  "ultimate grilled cheese": [
-    "Chicken Caesar Wrap",
-    "Ultimate Grilled Cheese Sandwich"
-  ],
-  "smoked turkey & avocado": [
-    "Smoked Turkey & Avocado Sandwich",
-    "Chicken Caesar Wrap"
-  ],
-  "fettuccine alfredo": [
-    "Turkey Club",
-    "Chicken Caesar Wrap"
   ],
   "albacore tuna salad sandwich": [
     "Rachel’s Chicken Salad Sandwich",
     "Turkey Club"
   ],
-  "half chinese chicken salad": [
+  "summer peach salad": [
+    "Arugula Pear Salad",
+    "Chicken Caesar Wrap"
+  ],
+  "chop my salad": [
+    "Cobb Salad",
+    "Chinese Chicken Salad"
+  ],
+  "avocado toast*": [
+    "Steel-Cut Oatmeal",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "ultimate grilled cheese": [
+    "Chicken Caesar Wrap",
+    "Ultimate Grilled Cheese Sandwich"
+  ],
+  "kids pancakes original": [
+    "Signature Pasta",
+    "Breakfast Wrap"
+  ],
+  "old-fashioned oatmeal": [
+    "Rachel’s Chicken Salad Sandwich",
+    "Breakfast Burrito"
+  ],
+  "kids penne pasta": [
     "Chinese Chicken Salad",
+    "Chicken Caesar Wrap"
+  ],
+  "chopped salad": [
+    "Chicken Caesar Wrap",
     "Turkey Club"
   ],
   "side rachel's chicken salad": [
-    "Rachel’s Chicken Salad Sandwich",
-    "Rachel’s Chicken Salad"
+    "440 Sandwich",
+    "Rachel’s Chicken Salad Sandwich"
+  ],
+  "oatmeal - old fashioned": [
+    "Protein Lover’s Scramble",
+    "Breakfast Wrap"
+  ],
+  "oatmeal raisin cookie": [
+    "Cobb Salad",
+    "Albacore Tuna Wrap"
+  ],
+  "smoked turkey & avocado": [
+    "Smoked Turkey & Avocado Sandwich",
+    "Chicken Caesar Wrap"
+  ],
+  "sweet citrus salmon grain bowl": [
+    "Chicken Tender Wrap",
+    "Chinese Chicken Salad"
   ],
   "cookie": [
     "Turkey Club",
     "Breakfast Wrap"
   ],
+  "chocolate chip cookie": [
+    "Chicken Tender Wrap",
+    "Smoked Turkey & Avocado Sandwich"
+  ],
+  "half chinese chicken salad": [
+    "Chinese Chicken Salad",
+    "Turkey Club"
+  ],
   "french toast": [
     "Breakfast Burrito",
     "Protein Lover’s Scramble"
   ],
-  "california chicken club": [
-    "Chinese Chicken Salad",
-    "440 Sandwich"
-  ],
-  "express chicken caesar wrap": [
-    "Chicken Caesar Wrap",
-    "Express Chinese Chicken Salad"
+  "smoked turkey & swiss sandwich": [
+    "Albacore Tuna Salad Sandwich",
+    "Smoked Turkey & Avocado Sandwich"
   ],
   "mediterranean grain bowl": [
     "Cobb Salad",
@@ -227,21 +231,25 @@
     "Create Your Own Omelet",
     "Chopped Salad"
   ],
-  "soup & ½ salad": [
-    "Chicken Tender Wrap",
-    "Turkey Club"
+  "express chicken caesar wrap": [
+    "Chicken Caesar Wrap",
+    "Express Chinese Chicken Salad"
   ],
   "spinach salad": [
     "Cobb Salad",
-    "Turkey Club"
+    "Arugula Pear Salad"
+  ],
+  "soup & ½ salad": [
+    "Chicken Tender Wrap",
+    "Cobb Salad"
   ],
   "fresh berry salad": [
     "Arugula Pear Salad",
     "Chinese Chicken Salad"
   ],
-  "chocolate chip cookie": [
-    "Chicken Tender Wrap",
-    "Smoked Turkey & Avocado Sandwich"
+  "vegetarian": [
+    "Vegetarian Sandwich",
+    "Grilled Vegetable & Chicken Salad"
   ],
   "jalapeno chicken salad sandwich": [
     "Chicken Caesar Wrap",
@@ -253,6 +261,10 @@
   ],
   "ultimate grilled cheese sandwich": [
     "Turkey Club",
-    "Smoked Turkey & Avocado Sandwich"
+    "440 Sandwich"
+  ],
+  "brownie": [
+    "Smoked Turkey & Avocado Sandwich",
+    "Fettuccine Alfredo"
   ]
 }
