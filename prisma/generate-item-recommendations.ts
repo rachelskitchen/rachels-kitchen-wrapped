@@ -19,6 +19,7 @@ import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
 import { buildTickets, countItems } from "../src/lib/stats";
+import { findMenuImage } from "../src/lib/menu-images";
 
 const prisma = new PrismaClient();
 
@@ -83,10 +84,15 @@ async function main() {
         coCounts.set(item, (coCounts.get(item) ?? 0) + n);
       }
     }
+    // A limited-time or discontinued item isn't worth suggesting for next
+    // year, and findMenuImage's fuzzy match against the real current menu
+    // (src/lib/menu-images.ts) is already how the rest of the app tells a
+    // real menu item from a seasonal one-off — reused here as that check.
     const top = [...coCounts.entries()]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-      .map(([item]) => canonicalDisplay.get(item) ?? item);
+      .map(([item]) => canonicalDisplay.get(item) ?? item)
+      .filter((display) => findMenuImage(display) !== null)
+      .slice(0, 2);
     if (top.length > 0) result[favorite] = top;
   }
 
