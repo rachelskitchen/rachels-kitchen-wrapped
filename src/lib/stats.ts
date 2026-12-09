@@ -338,7 +338,11 @@ export async function getMemberCollageData(
 
   return {
     firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
-    favoriteItem: ranked[0]?.display ?? "No favorite yet",
+    // The caption names whatever's actually the biggest photo in the tile
+    // cloud below it - naming the true top-ranked item instead, when it has
+    // no photo of its own, reads as if the biggest tile (some other dish)
+    // were a picture of it.
+    favoriteItem: withImages[0]?.name ?? ranked[0]?.display ?? "No favorite yet",
     items: withImages.slice(0, limit),
   };
 }
