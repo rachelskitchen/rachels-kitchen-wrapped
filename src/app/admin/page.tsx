@@ -104,7 +104,7 @@ export default async function AdminPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-brand/5 text-xs uppercase tracking-wide text-brand/60">
             <tr>
-              <th className="px-4 py-2 font-medium">When</th>
+              <th className="px-4 py-2 font-medium">When (Pacific)</th>
               <th className="px-4 py-2 font-medium">Source</th>
               <th className="px-4 py-2 font-medium">Outcome</th>
               <th className="px-4 py-2 font-medium">Open type</th>
@@ -115,7 +115,11 @@ export default async function AdminPage() {
             {report.recent.map((row, i) => (
               <tr key={i} className="border-t border-brand/10">
                 <td className="whitespace-nowrap px-4 py-2 text-brand/70">
-                  {row.viewedAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+                  {row.viewedAt.toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: "America/Los_Angeles",
+                  })}
                 </td>
                 <td className="px-4 py-2 text-brand/70">
                   {SOURCE_LABELS[row.source as PageViewSource] ?? row.source}
