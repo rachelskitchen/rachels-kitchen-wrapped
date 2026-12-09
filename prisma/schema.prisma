@@ -37,6 +37,26 @@ model Purchase {
   @@index([membershipKey])
 }
 
+// The full Como roster, one row per member, independent of purchase history.
+// Purchase only ever contains people who've bought something, so a member
+// with zero 2026 visits has no Purchase rows at all and would otherwise be
+// indistinguishable from a bad/unknown link. This is the "data_explorer
+// members" export — name/phone are frequently blank in it, so all fields
+// but the export's own row id are optional.
+model Member {
+  id            Int      @id @default(autoincrement())
+  firstName     String?
+  lastName      String?
+  phone         String?
+  email         String?
+  comoMemberId  String?
+  membershipKey String?
+
+  @@index([email])
+  @@index([comoMemberId])
+  @@index([membershipKey])
+}
+
 // One row per ticket (visit), separate from Purchase's one-row-per-line-item
 // export — this one carries the exact clock time of each visit instead of
 // just a date, which the line-item export doesn't have. Used only to work
