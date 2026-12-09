@@ -1,53 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --background: #171717;
-  --foreground: #ffffff;
-  --brand: #e87000;
-  --brand-dark: #c85f00;
-  --brand-light: #fdf1e6;
-  --accent: #bde23b;
+  /* The actual "12 Days of Rachel's" campaign palette — just these two
+     colors, used both ways round (red-on-cream and cream-on-red) rather
+     than introducing any third shade. */
+  --background: #f2e4d8;
+  --foreground: #be4227;
+  --brand: #be4227;
+  --brand-light: #f2e4d8;
+  --accent: #be4227;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-brand: var(--brand);
-  --color-brand-dark: var(--brand-dark);
   --color-brand-light: var(--brand-light);
   --color-accent: var(--accent);
-  --font-sans: var(--font-rubik);
+  --font-sans: var(--font-nunito);
   --font-display: var(--font-display);
-  --font-script: var(--font-script);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-rubik), Arial, Helvetica, sans-serif;
-}
-
-/* The "12 Days of Rachel's" holiday campaign's look (deep blue, falling
-   snow, chunky outlined display type) — Rachel's Wrapped is Day 6 of that
-   campaign, so it borrows the same backdrop rather than feeling separate. */
-.holiday-sky {
-  background:
-    radial-gradient(1px 1px at 10% 15%, rgba(255, 255, 255, 0.9), transparent),
-    radial-gradient(1px 1px at 80% 10%, rgba(255, 255, 255, 0.7), transparent),
-    radial-gradient(1.5px 1.5px at 60% 25%, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(1px 1px at 30% 40%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 90% 55%, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(1px 1px at 15% 65%, rgba(255, 255, 255, 0.7), transparent),
-    radial-gradient(1.5px 1.5px at 50% 80%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1px 1px at 75% 90%, rgba(255, 255, 255, 0.8), transparent),
-    linear-gradient(180deg, #0a1f3d 0%, #0d2a52 45%, #123866 100%);
-}
-
-.holiday-title {
-  text-shadow:
-    -1.5px -1.5px 0 #fff,
-    1.5px -1.5px 0 #fff,
-    -1.5px 1.5px 0 #fff,
-    1.5px 1.5px 0 #fff,
-    3px 3px 0 rgba(0, 0, 0, 0.25);
+  font-family: var(--font-nunito), Arial, Helvetica, sans-serif;
+  font-style: italic;
+  font-weight: 900;
 }

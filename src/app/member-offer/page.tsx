@@ -45,14 +45,16 @@ export default async function MemberOfferPage({
   if (!wrapped) {
     if (lapsedMember) {
       return (
-        <main className="holiday-sky mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
+        <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
           <div className="flex flex-col items-center gap-3 text-center">
             <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
-            <p className="holiday-title font-display text-lg tracking-wide text-brand">Your Wrapped</p>
-            {lapsedMember.firstName && <h1 className="text-3xl font-bold">Hey {lapsedMember.firstName}!</h1>}
+            <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
+            {lapsedMember.firstName && (
+              <h1 className="font-display text-3xl font-black text-brand">Hey {lapsedMember.firstName}!</h1>
+            )}
           </div>
 
-          <section className="overflow-hidden rounded-2xl bg-white/10">
+          <section className="overflow-hidden rounded-2xl bg-white shadow-lg">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered JPEG from our own API, not a static asset next/image can optimize */}
             <img
               src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
@@ -63,17 +65,17 @@ export default async function MemberOfferPage({
             />
           </section>
 
-          <p className="text-center text-sm text-white/70">
+          <p className="text-center text-sm text-brand/70">
             We don&rsquo;t have any 2026 visits on file for you &mdash; but 2027 is a clean slate.
           </p>
 
-          <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
-            <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
-            <p className="text-xl font-bold">Come see us at any of our 7 locations</p>
-            <p className="text-sm text-white/80">We&rsquo;d love to catch up over a meal.</p>
+          <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
+            <p className="font-display text-xs tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
+            <p className="font-display text-xl font-extrabold">Come see us at any of our 7 locations</p>
+            <p className="text-sm text-brand-light/80">We&rsquo;d love to catch up over a meal.</p>
           </section>
 
-          <p className="mt-2 text-center text-sm text-white/60">
+          <p className="mt-2 text-center text-sm text-brand/60">
             Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more good meals ahead.
           </p>
         </main>
@@ -81,10 +83,10 @@ export default async function MemberOfferPage({
     }
 
     return (
-      <main className="holiday-sky flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+      <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
         <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={120} height={120} priority />
-        <h1 className="text-2xl font-bold">We couldn&rsquo;t find that member</h1>
-        <p className="max-w-sm text-white/70">
+        <h1 className="font-display text-2xl font-black text-brand">We couldn&rsquo;t find that member</h1>
+        <p className="max-w-sm text-brand/70">
           Double check the link from your email or text, or just come visit us and we&rsquo;ll get you set up.
         </p>
       </main>
@@ -92,36 +94,36 @@ export default async function MemberOfferPage({
   }
 
   return (
-    <main className="holiday-sky mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
+    <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
       <div className="flex flex-col items-center gap-3 text-center">
         <Image src="/rk-logo.png" alt="Rachel's Kitchen" width={88} height={88} priority />
-        <p className="holiday-title font-display text-lg tracking-wide text-brand">Your Wrapped</p>
-        <h1 className="text-3xl font-bold">
+        <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
+        <h1 className="font-display text-3xl font-black text-brand">
           Hey {wrapped.firstName}! Here&rsquo;s your {wrapped.lastVisit.getUTCFullYear()}
         </h1>
       </div>
 
-      <section className="flex flex-col items-center gap-1 rounded-3xl bg-brand px-6 py-10 text-center text-white shadow-lg">
-        <p className="holiday-title font-display text-6xl">{wrapped.visitCount}</p>
-        <p className="text-sm font-medium uppercase tracking-wide text-white/80">
+      <section className="flex flex-col items-center gap-1 rounded-3xl bg-brand px-6 py-10 text-center text-brand-light shadow-lg">
+        <p className="font-display text-6xl font-black">{wrapped.visitCount}</p>
+        <p className="text-sm font-medium uppercase tracking-wide text-brand-light/80">
           visit{wrapped.visitCount === 1 ? "" : "s"} this year
         </p>
       </section>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 px-4 py-6 text-center">
-          <p className="font-display text-3xl text-accent">{wrapped.distinctItemsCount}</p>
-          <p className="text-xs uppercase tracking-wide text-white/70">Dishes tried</p>
+        <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white px-4 py-6 text-center shadow-sm">
+          <p className="font-display text-3xl font-extrabold text-brand">{wrapped.distinctItemsCount}</p>
+          <p className="text-xs uppercase tracking-wide text-brand/70">Dishes tried</p>
         </div>
-        <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/10 px-4 py-6 text-center">
-          <p className="font-display text-3xl text-accent">{wrapped.locationsVisited}</p>
-          <p className="text-xs uppercase tracking-wide text-white/70">
+        <div className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white px-4 py-6 text-center shadow-sm">
+          <p className="font-display text-3xl font-extrabold text-brand">{wrapped.locationsVisited}</p>
+          <p className="text-xs uppercase tracking-wide text-brand/70">
             Location{wrapped.locationsVisited === 1 ? "" : "s"} visited
           </p>
         </div>
       </div>
 
-      <section className="flex flex-col items-center gap-1 overflow-hidden rounded-2xl bg-white/10 text-center">
+      <section className="flex flex-col items-center gap-1 overflow-hidden rounded-2xl bg-white text-center shadow-sm">
         {/* The collage is built from their own order photos, but a Sunset
             home base means those photos are tied to a store that's gone —
             skip the image and keep just the text for this group. */}
@@ -136,10 +138,10 @@ export default async function MemberOfferPage({
           />
         )}
         <div className="flex flex-col items-center gap-1 px-6 py-6">
-          <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your go-to order</p>
-          <p className="text-2xl font-bold text-accent">{wrapped.favoriteItem}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your go-to order</p>
+          <p className="font-display text-2xl font-extrabold text-brand">{wrapped.favoriteItem}</p>
           {wrapped.topItems.length > 1 && (
-            <p className="mt-2 text-sm text-white/70">
+            <p className="mt-2 text-sm text-brand/70">
               Also on repeat:{" "}
               {wrapped.topItems
                 .slice(1)
@@ -155,11 +157,11 @@ export default async function MemberOfferPage({
           than pointed at a location that no longer exists. They still get a
           location nudge, just in the closing panel below instead. */}
       {!isSunsetHomeBase && (
-        <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
-          <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your home base</p>
-          <p className="text-2xl font-bold text-accent">{wrapped.favoriteLocation}</p>
+        <section className="flex flex-col gap-1 rounded-2xl bg-white px-6 py-6 text-center shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your home base</p>
+          <p className="font-display text-2xl font-extrabold text-brand">{wrapped.favoriteLocation}</p>
           {wrapped.locationsVisited > 1 && (
-            <p className="mt-2 text-sm text-white/70">
+            <p className="mt-2 text-sm text-brand/70">
               {wrapped.locationStyle}, {wrapped.locationsVisited} locations and counting
             </p>
           )}
@@ -167,12 +169,12 @@ export default async function MemberOfferPage({
       )}
 
       {visitPattern && (
-        <section className="flex flex-col gap-1 rounded-2xl bg-white/10 px-6 py-6 text-center">
-          <p className="text-xs font-medium uppercase tracking-wide text-white/70">Your pattern</p>
+        <section className="flex flex-col gap-1 rounded-2xl bg-white px-6 py-6 text-center shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your pattern</p>
           {visitPattern.sampleSize >= 3 ? (
             <>
-              <p className="text-2xl font-bold text-accent">{visitPattern.visitorType}</p>
-              <p className="mt-2 text-sm text-white/70">
+              <p className="font-display text-2xl font-extrabold text-brand">{visitPattern.visitorType}</p>
+              <p className="mt-2 text-sm text-brand/70">
                 Usually stops by on {visitPattern.favoriteDayOfWeek}s &middot; {visitPattern.dayStyle}
               </p>
             </>
@@ -181,10 +183,10 @@ export default async function MemberOfferPage({
             // visits is a data point, not a pattern, so this stays a plain
             // observation instead of a confident label.
             <>
-              <p className="text-2xl font-bold text-accent">
+              <p className="font-display text-2xl font-extrabold text-brand">
                 {visitPattern.visitorType.replace(" Regular", "")}
               </p>
-              <p className="mt-2 text-sm text-white/70">Seen on a {visitPattern.favoriteDayOfWeek} so far</p>
+              <p className="mt-2 text-sm text-brand/70">Seen on a {visitPattern.favoriteDayOfWeek} so far</p>
             </>
           )}
         </section>
@@ -192,40 +194,37 @@ export default async function MemberOfferPage({
 
       {/* The closing beat: a 2026 recap leads naturally into a nudge toward
           2027, so this gets the same bold color-block treatment as the hero
-          visit count instead of blending in as just another stat card. The
-          white-outline "holiday-title" effect is reserved for short text
-          like "205" — it smears on longer text, so plain bold text carries
-          the actual message here. For someone who only ever knew Sunset, a
-          dish suggestion means nothing without first telling them where to
-          go, so this spot becomes a location nudge instead — but only for
-          them; a Sunset regular who already visits other locations gets the
-          ordinary recommendation, since they don't need pointing anywhere
-          new. */}
+          visit count instead of blending in as just another stat card. For
+          someone who only ever knew Sunset, a dish suggestion means nothing
+          without first telling them where to go, so this spot becomes a
+          location nudge instead — but only for them; a Sunset regular who
+          already visits other locations gets the ordinary recommendation,
+          since they don't need pointing anywhere new. */}
       {isSunsetOnly ? (
-        <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
-          <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
-          <p className="text-xl font-bold">Visit one of our 6 Traditional Valley locations</p>
-          <p className="text-sm text-white/80">
+        <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
+          <p className="font-display text-xs tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
+          <p className="font-display text-xl font-extrabold">Visit one of our 6 Traditional Valley locations</p>
+          <p className="text-sm text-brand-light/80">
             Our Sunset location has closed &mdash; we&rsquo;d love to see you at another one.
           </p>
         </section>
       ) : (
         wrapped.popularWithFans && (
-          <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-white shadow-lg">
-            <p className="font-display text-xs tracking-[0.2em] text-white/80">For Your 2027 Consideration</p>
+          <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
+            <p className="font-display text-xs tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
             <div className="flex flex-col gap-1">
               {wrapped.popularWithFans.map((item) => (
-                <p key={item} className="text-xl font-bold">
+                <p key={item} className="font-display text-xl font-extrabold">
                   {item}
                 </p>
               ))}
             </div>
-            <p className="text-sm text-white/80">Popular with other {wrapped.favoriteItem} fans</p>
+            <p className="text-sm text-brand-light/80">Popular with other {wrapped.favoriteItem} fans</p>
           </section>
         )
       )}
 
-      <p className="mt-2 text-center text-sm text-white/60">
+      <p className="mt-2 text-center text-sm text-brand/60">
         Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more good meals ahead.
       </p>
     </main>

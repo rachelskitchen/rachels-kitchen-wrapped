@@ -1,25 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Rubik, Luckiest_Guy, Yellowtail } from "next/font/google";
+import { Grandstander, Nunito } from "next/font/google";
 import "./globals.css";
 
-const rubik = Rubik({
-  variable: "--font-rubik",
-  subsets: ["latin"],
-});
-
-// The chunky display font and script wordmark from the "12 Days of
-// Rachel's" holiday campaign (Rachel's Wrapped is Day 6 of it) — used to
-// tie the Wrapped page into that campaign's look rather than feeling like
-// an unrelated page.
-const luckiestGuy = Luckiest_Guy({
+// The actual "12 Days of Rachel's" holiday campaign fonts (Rachel's Wrapped
+// is Day 6 of it) — Grandstander for display headlines, Nunito for
+// everything else, both always italic in the campaign's own materials.
+const grandstander = Grandstander({
   variable: "--font-display",
-  weight: "400",
+  weight: ["800", "900"],
+  style: "italic",
   subsets: ["latin"],
 });
 
-const yellowtail = Yellowtail({
-  variable: "--font-script",
-  weight: "400",
+const nunito = Nunito({
+  variable: "--font-nunito",
+  weight: "900",
+  style: "italic",
   subsets: ["latin"],
 });
 
@@ -37,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${rubik.variable} ${luckiestGuy.variable} ${yellowtail.variable} h-full antialiased`}
+      className={`${grandstander.variable} ${nunito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background">{children}</body>
     </html>

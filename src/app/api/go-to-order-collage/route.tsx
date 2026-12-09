@@ -16,30 +16,27 @@ import { layoutCollage } from "@/lib/collage-layout";
 const WIDTH = 600;
 const HEIGHT = 350;
 const CAPTION_HEIGHT = 96;
-// Matches the translucent navy card (bg-white/10 over the holiday-sky
-// gradient) this image sits inside on the member-offer page, so the photo
-// collage blends into its card instead of showing a flat seam above the
-// caption strip.
-const BG = "#27446a";
-const ACCENT = "#bde23b";
+// The real "12 Days of Rachel's" campaign palette — this image now sits in
+// a plain white card on the member-offer page, so it carries its own full
+// Red canvas rather than blending into a translucent card background.
+const BG = "#be4227";
+const CREAM = "#f2e4d8";
 
 let fontsPromise: Promise<
-  { name: string; data: Buffer; weight: 400 | 500 | 700 | 800; style: "normal" }[]
+  { name: string; data: Buffer; weight: 800 | 900; style: "italic" }[]
 > | null = null;
 
 function loadFonts() {
   if (!fontsPromise) {
     const dir = path.join(process.cwd(), "public", "fonts");
     fontsPromise = Promise.all([
-      readFile(path.join(dir, "Rubik-Regular.ttf")),
-      readFile(path.join(dir, "Rubik-Medium.ttf")),
-      readFile(path.join(dir, "Rubik-Bold.ttf")),
-      readFile(path.join(dir, "Rubik-ExtraBold.ttf")),
-    ]).then(([regular, medium, bold, extraBold]) => [
-      { name: "Rubik", data: regular, weight: 400 as const, style: "normal" as const },
-      { name: "Rubik", data: medium, weight: 500 as const, style: "normal" as const },
-      { name: "Rubik", data: bold, weight: 700 as const, style: "normal" as const },
-      { name: "Rubik", data: extraBold, weight: 800 as const, style: "normal" as const },
+      readFile(path.join(dir, "Grandstander-ExtraBoldItalic.woff")),
+      readFile(path.join(dir, "Grandstander-BlackItalic.woff")),
+      readFile(path.join(dir, "Nunito-BlackItalic.woff")),
+    ]).then(([grandstanderExtraBold, grandstanderBlack, nunitoBlack]) => [
+      { name: "Grandstander", data: grandstanderExtraBold, weight: 800 as const, style: "italic" as const },
+      { name: "Grandstander", data: grandstanderBlack, weight: 900 as const, style: "italic" as const },
+      { name: "Nunito", data: nunitoBlack, weight: 900 as const, style: "italic" as const },
     ]);
   }
   return fontsPromise;
@@ -137,7 +134,7 @@ export async function GET(request: NextRequest) {
                 right: 0,
                 bottom: 0,
                 display: "flex",
-                background: "linear-gradient(180deg, rgba(10,22,40,0.55) 0%, rgba(10,22,40,0.9) 100%)",
+                background: "linear-gradient(180deg, rgba(60,20,12,0.55) 0%, rgba(60,20,12,0.92) 100%)",
               }}
             />
 
@@ -147,10 +144,12 @@ export async function GET(request: NextRequest) {
                 top: 18,
                 left: 22,
                 display: "flex",
+                fontFamily: "Nunito",
                 fontSize: 12,
-                fontWeight: 600,
+                fontWeight: 900,
+                fontStyle: "italic",
                 letterSpacing: 2,
-                color: ACCENT,
+                color: CREAM,
                 textTransform: "uppercase",
               }}
             >
@@ -175,9 +174,11 @@ export async function GET(request: NextRequest) {
               <div
                 style={{
                   display: "flex",
+                  fontFamily: "Grandstander",
                   fontSize: 30,
-                  fontWeight: 800,
-                  color: "#ffffff",
+                  fontWeight: 900,
+                  fontStyle: "italic",
+                  color: CREAM,
                   lineHeight: 1.2,
                 }}
               >
@@ -189,9 +190,11 @@ export async function GET(request: NextRequest) {
                 style={{
                   display: "flex",
                   marginTop: 10,
+                  fontFamily: "Nunito",
                   fontSize: 20,
-                  fontWeight: 500,
-                  color: ACCENT,
+                  fontWeight: 900,
+                  fontStyle: "italic",
+                  color: CREAM,
                 }}
               >
                 Looking forward to seeing you in 2027
@@ -293,8 +296,10 @@ export async function GET(request: NextRequest) {
                   bottom: 8,
                   display: "flex",
                   background: "rgba(10,10,10,0.82)",
-                  color: "#ffffff",
-                  fontWeight: 700,
+                  color: CREAM,
+                  fontFamily: "Nunito",
+                  fontWeight: 900,
+                  fontStyle: "italic",
                   fontSize: badgeFontSize,
                   padding: "3px 9px",
                   borderRadius: 999,
@@ -317,10 +322,12 @@ export async function GET(request: NextRequest) {
           <div
             style={{
               display: "flex",
+              fontFamily: "Nunito",
               fontSize: 12,
-              fontWeight: 600,
+              fontWeight: 900,
+              fontStyle: "italic",
               letterSpacing: 2,
-              color: ACCENT,
+              color: CREAM,
               textTransform: "uppercase",
             }}
           >
@@ -347,9 +354,11 @@ export async function GET(request: NextRequest) {
           <div
             style={{
               display: "flex",
+              fontFamily: "Nunito",
               fontSize: 14,
-              fontWeight: 500,
-              color: ACCENT,
+              fontWeight: 900,
+              fontStyle: "italic",
+              color: CREAM,
               textTransform: "uppercase",
               letterSpacing: 1,
             }}
@@ -359,9 +368,11 @@ export async function GET(request: NextRequest) {
           <div
             style={{
               display: "flex",
+              fontFamily: "Grandstander",
               fontSize: 28,
               fontWeight: 800,
-              color: "#ffffff",
+              fontStyle: "italic",
+              color: CREAM,
               marginTop: 2,
             }}
           >
