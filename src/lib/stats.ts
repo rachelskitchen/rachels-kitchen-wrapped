@@ -108,13 +108,20 @@ export function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
 }
 
 // Build-your-own items (salads, bowls) log every ingredient as its own
-// line, which would drown out the actual dish. Where we have a price per
-// line, a dish's real value is usually in its price — except when it was
-// redeemed free via rewards, where the value shows up as a discount
-// instead — so rank each line by whichever of the two is bigger, and only
-// count the top line per ticket. Some exports don't include item-level
-// pricing at all; when a ticket has no price signal to rank by, count
-// every line instead of guessing which one was the "real" item.
+// line, which would drown out the actual dish - so each ticket is scanned
+// for which lines are real, standalone items versus which are just
+// modifiers/ingredients riding along with one, and only the real ones are
+// counted. A ticket can easily hold more than one real item (a table
+// ordering two different salads, a family splitting a sandwich and a
+// wrap), so every real item found is counted - never just the single
+// "best" one. Where we have a price per line, a priced (or, for a free
+// reward redemption, discounted) line is a real item on its own; an
+// ingredient/modifier line normally carries no price of its own. Some
+// exports don't include item-level pricing at all; there, a dish-keyword
+// match (see DISH_KEYWORDS) stands in for "has its own price" instead, and
+// a ticket with no priced lines and no dish-keyword match either just
+// counts every line, aside from bare size labels ("Medium (16 oz)"),
+// which are never a real item on their own.
 export function countItems(tickets: Map<string, Ticket>): Map<string, { display: string; count: number }> {
   const itemCounts = new Map<string, { display: string; count: number }>();
   const countItem = (name: string) => {
@@ -127,21 +134,13 @@ export function countItems(tickets: Map<string, Ticket>): Map<string, { display:
     }
   };
   for (const ticket of tickets.values()) {
-    const hasPriceSignal = ticket.items.some((p) => (p.itemPrice ?? 0) > 0 || (p.itemDiscount ?? 0) > 0);
-    if (hasPriceSignal) {
-      const mainItem = ticket.items.reduce((best, p) =>
-        Math.max(p.itemPrice ?? 0, p.itemDiscount ?? 0) > Math.max(best.itemPrice ?? 0, best.itemDiscount ?? 0)
-          ? p
-          : best
-      );
-      countItem(mainItem.itemName);
+    const pricedLines = ticket.items.filter((p) => (p.itemPrice ?? 0) > 0 || (p.itemDiscount ?? 0) > 0);
+    if (pricedLines.length > 0) {
+      for (const p of pricedLines) countItem(p.itemName);
     } else {
       const dishCandidates = ticket.items.filter((p) => looksLikeDish(p.itemName));
       if (dishCandidates.length > 0) {
-        const mainItem = dishCandidates.reduce((best, p) =>
-          p.itemName.length > best.itemName.length ? p : best
-        );
-        countItem(mainItem.itemName);
+        for (const p of dishCandidates) countItem(p.itemName);
       } else {
         for (const p of ticket.items) {
           if (!isSizeLabel(p.itemName)) countItem(p.itemName);
