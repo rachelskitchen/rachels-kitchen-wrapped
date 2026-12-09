@@ -382,11 +382,23 @@ type SourceBreakdown = {
   counts: Record<PageViewOutcome, number>;
 };
 
+// "member" is the Como Member ID, which Como's email Dynamic Url/merge tags
+// use - "memberkey" is the Membership Key, which its Web Views (the app)
+// use - so the param name alone says which channel a given open came from.
+export type PageViewOpenType = "Email Open" | "App Open" | "Unknown";
+
+function openTypeFor(paramName: string): PageViewOpenType {
+  if (paramName === "member") return "Email Open";
+  if (paramName === "memberkey") return "App Open";
+  return "Unknown";
+}
+
 export type PageViewReport = {
   bySource: Record<PageViewSource, SourceBreakdown>;
   recent: {
-    identifier: string;
-    paramName: string;
+    openType: PageViewOpenType;
+    guestName: string;
+    email: string;
     source: string;
     outcome: string;
     viewedAt: Date;
@@ -398,7 +410,7 @@ function emptyBreakdown(): SourceBreakdown {
 }
 
 export async function getPageViewReport(recentLimit = 200): Promise<PageViewReport> {
-  const [grouped, distinctBySource, recent] = await Promise.all([
+  const [grouped, distinctBySource, recentRows] = await Promise.all([
     prisma.pageView.groupBy({ by: ["source", "outcome"], _count: { _all: true } }),
     prisma.pageView.findMany({ distinct: ["source", "identifier"], select: { source: true, identifier: true } }),
     prisma.pageView.findMany({
@@ -423,6 +435,32 @@ export async function getPageViewReport(recentLimit = 200): Promise<PageViewRepo
     const source = d.source as PageViewSource;
     if (bySource[source]) bySource[source].distinctMembers += 1;
   }
+
+  const identifiers = [...new Set(recentRows.map((r) => r.identifier))];
+  const members = identifiers.length
+    ? await prisma.member.findMany({
+        where: { OR: [{ comoMemberId: { in: identifiers } }, { membershipKey: { in: identifiers } }] },
+        select: { comoMemberId: true, membershipKey: true, firstName: true, lastName: true, email: true },
+      })
+    : [];
+  const memberByIdentifier = new Map<string, (typeof members)[number]>();
+  for (const m of members) {
+    if (m.comoMemberId) memberByIdentifier.set(m.comoMemberId, m);
+    if (m.membershipKey) memberByIdentifier.set(m.membershipKey, m);
+  }
+
+  const recent = recentRows.map((row) => {
+    const member = memberByIdentifier.get(row.identifier);
+    const name = [member?.firstName, member?.lastName].filter(Boolean).join(" ");
+    return {
+      openType: openTypeFor(row.paramName),
+      guestName: name ? toTitleCase(name) : "Unknown guest",
+      email: member?.email ?? "No email on file",
+      source: row.source,
+      outcome: row.outcome,
+      viewedAt: row.viewedAt,
+    };
+  });
 
   return { bySource, recent };
 }

@@ -107,8 +107,8 @@ export default async function AdminPage() {
               <th className="px-4 py-2 font-medium">When</th>
               <th className="px-4 py-2 font-medium">Source</th>
               <th className="px-4 py-2 font-medium">Outcome</th>
-              <th className="px-4 py-2 font-medium">Param</th>
-              <th className="px-4 py-2 font-medium">Identifier</th>
+              <th className="px-4 py-2 font-medium">Open type</th>
+              <th className="px-4 py-2 font-medium">Guest</th>
             </tr>
           </thead>
           <tbody>
@@ -121,8 +121,11 @@ export default async function AdminPage() {
                   {SOURCE_LABELS[row.source as PageViewSource] ?? row.source}
                 </td>
                 <td className="px-4 py-2 text-brand">{OUTCOME_LABELS[row.outcome as PageViewOutcome] ?? row.outcome}</td>
-                <td className="px-4 py-2 text-brand/70">{row.paramName}</td>
-                <td className="px-4 py-2 font-mono text-xs text-brand/70">{row.identifier}</td>
+                <td className="px-4 py-2 text-brand/70">{row.openType}</td>
+                <td className="px-4 py-2 text-brand/70">
+                  {row.guestName}
+                  <div className="text-xs text-brand/50">{row.email}</div>
+                </td>
               </tr>
             ))}
             {report.recent.length === 0 && (
