@@ -47,7 +47,7 @@ export default async function MemberOfferPage({
       return (
         <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
           <div className="flex flex-col items-center gap-3 text-center">
-            <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={132} height={88} priority />
+            <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={180} height={120} priority />
             <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
             {lapsedMember.firstName && (
               <h1 className="font-display text-3xl font-black text-brand">Hey {lapsedMember.firstName}!</h1>
@@ -70,12 +70,12 @@ export default async function MemberOfferPage({
           </p>
 
           <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
-            <p className="font-display text-xs tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
+            <p className="font-display text-sm tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
             <p className="font-display text-xl font-extrabold">Come see us at any of our 7 locations</p>
             <p className="text-sm text-brand-light/80">We&rsquo;d love to catch up over a meal.</p>
           </section>
 
-          <p className="mt-2 text-center text-sm text-brand/60">
+          <p className="mt-2 text-center text-base text-brand/60">
             Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more great meals ahead.
           </p>
         </main>
@@ -96,7 +96,7 @@ export default async function MemberOfferPage({
   return (
     <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
       <div className="flex flex-col items-center gap-3 text-center">
-        <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={132} height={88} priority />
+        <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={180} height={120} priority />
         <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
         <h1 className="font-display text-3xl font-black text-brand">
           Hey {wrapped.firstName}! Here&rsquo;s your {wrapped.lastVisit.getUTCFullYear()}
@@ -202,7 +202,7 @@ export default async function MemberOfferPage({
           since they don't need pointing anywhere new. */}
       {isSunsetOnly ? (
         <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
-          <p className="font-display text-xs tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
+          <p className="font-display text-sm tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
           <p className="font-display text-xl font-extrabold">Visit one of our 6 Traditional Valley locations</p>
           <p className="text-sm text-brand-light/80">
             Our Sunset location has closed &mdash; we&rsquo;d love to see you at another one.
@@ -211,7 +211,7 @@ export default async function MemberOfferPage({
       ) : (
         wrapped.popularWithFans && (
           <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
-            <p className="font-display text-xs tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
+            <p className="font-display text-sm tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
             <div className="flex flex-col gap-1">
               {wrapped.popularWithFans.map((item) => (
                 <p key={item} className="font-display text-xl font-extrabold">
@@ -224,7 +224,7 @@ export default async function MemberOfferPage({
         )
       )}
 
-      <p className="mt-2 text-center text-sm text-brand/60">
+      <p className="mt-2 text-center text-base text-brand/60">
         Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more great meals ahead.
       </p>
     </main>
