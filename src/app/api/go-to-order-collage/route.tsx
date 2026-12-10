@@ -89,7 +89,9 @@ export async function GET(request: NextRequest) {
   const paramName = memberParam ? "member" : memberkeyParam ? "memberkey" : undefined;
   const fonts = await loadFonts();
 
-  const data = member ? await getMemberCollageData(member) : null;
+  // Capped to 4 rather than the usual top-5 so each photo can be shown
+  // meaningfully bigger within this image's fixed 600x350 canvas.
+  const data = member ? await getMemberCollageData(member, 4) : null;
   const items = data?.items ?? [];
 
   if (!data || items.length === 0) {
@@ -290,17 +292,17 @@ export async function GET(request: NextRequest) {
             flexDirection: "column",
             flex: 1,
             justifyContent: "center",
-            gap: 10,
-            padding: "10px 26px 20px",
+            gap: 6,
+            padding: "8px 26px 10px",
           }}
         >
           {itemsWithDataUris.map((item, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <div
                 style={{
                   display: "flex",
-                  width: 48,
-                  height: 48,
+                  width: 62,
+                  height: 62,
                   flexShrink: 0,
                   borderRadius: 999,
                   overflow: "hidden",
@@ -308,7 +310,7 @@ export async function GET(request: NextRequest) {
                 }}
               >
                 {item.image && (
-                  <img src={item.image} alt="" width={48} height={48} style={{ objectFit: "cover" }} />
+                  <img src={item.image} alt="" width={62} height={62} style={{ objectFit: "cover" }} />
                 )}
               </div>
               <div
@@ -316,7 +318,7 @@ export async function GET(request: NextRequest) {
                   display: "flex",
                   flex: 1,
                   fontFamily: "Grandstander",
-                  fontSize: 18,
+                  fontSize: 19,
                   fontWeight: 800,
                   fontStyle: "italic",
                   color: CREAM,
