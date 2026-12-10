@@ -1,6 +1,19 @@
 import Image from "next/image";
 import { getMemberWrapped, getMemberVisitPattern, findLapsedMember, recordPageView } from "@/lib/stats";
 
+// The 7 locations open today. "Traditional Valley" means all of these
+// except The Airport - its own terminal counter isn't somewhere a former
+// Sunset regular would casually drop by for a meal.
+const TRADITIONAL_VALLEY_LOCATIONS = [
+  "The Star",
+  "The District",
+  "The Trails",
+  "Hualapai",
+  "Centennial Hills",
+  "Town Square",
+];
+const ALL_LOCATIONS = [...TRADITIONAL_VALLEY_LOCATIONS, "The Airport"];
+
 export default async function MemberOfferPage({
   searchParams,
 }: {
@@ -77,6 +90,7 @@ export default async function MemberOfferPage({
           <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
             <p className="font-display text-sm tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
             <p className="font-display text-xl font-extrabold">Come see us at any of our 7 locations</p>
+            <p className="text-sm text-brand-light/80">{ALL_LOCATIONS.join(" · ")}</p>
             <p className="text-sm text-brand-light/80">We&rsquo;d love to catch up over a meal.</p>
           </section>
 
@@ -207,6 +221,7 @@ export default async function MemberOfferPage({
         <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
           <p className="font-display text-sm tracking-[0.2em] text-brand-light/80">For Your 2027 Consideration</p>
           <p className="font-display text-xl font-extrabold">Visit one of our 6 Traditional Valley locations</p>
+          <p className="text-sm text-brand-light/80">{TRADITIONAL_VALLEY_LOCATIONS.join(" · ")}</p>
           <p className="text-sm text-brand-light/80">
             Our Sunset location has closed &mdash; we&rsquo;d love to see you at another one.
           </p>
