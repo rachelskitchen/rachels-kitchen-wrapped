@@ -308,7 +308,7 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
   };
 }
 
-export type CollageItem = { name: string; count: number; image: string };
+export type CollageItem = { name: string; count: number; image: string | null };
 
 export type MemberCollageData = {
   firstName: string;
@@ -320,13 +320,13 @@ export type MemberCollageData = {
 // It used to call getMemberWrapped (for firstName/favoriteItem) and a
 // separate getMemberCollageItems (for the photo tiles) — each ran its own
 // identical findMany for the same member, doubling DB load on a route that
-// Como hits once per recipient per campaign send. favoriteItem is still
-// ranked across every item (an un-photographed dish can still be "the
-// favorite" in the caption); only the tiles themselves are limited to items
-// with a real menu photo, since there's nothing to draw for the rest.
+// Como hits once per recipient per campaign send. The rendered image shows
+// each item's own name right beside its own bubble (or a blank one, for the
+// rare item with no menu photo), so there's no separate caption that can
+// end up naming a different dish than the one actually pictured.
 export async function getMemberCollageData(
   memberIdentifier: string,
-  limit = 9
+  limit = 5
 ): Promise<MemberCollageData | null> {
   const id = memberIdentifier.trim();
   const purchases = await prisma.purchase.findMany({
@@ -342,20 +342,14 @@ export async function getMemberCollageData(
     .map(([, v]) => v)
     .sort((a, b) => b.count - a.count);
 
-  const withImages: CollageItem[] = [];
-  for (const { display, count } of ranked) {
-    const image = findMenuImage(display);
-    if (image) withImages.push({ name: display, count, image });
-  }
+  const items: CollageItem[] = ranked
+    .slice(0, limit)
+    .map(({ display, count }) => ({ name: display, count, image: findMenuImage(display) }));
 
   return {
     firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
-    // The caption names whatever's actually the biggest photo in the tile
-    // cloud below it - naming the true top-ranked item instead, when it has
-    // no photo of its own, reads as if the biggest tile (some other dish)
-    // were a picture of it.
-    favoriteItem: withImages[0]?.name ?? ranked[0]?.display ?? "No favorite yet",
-    items: withImages.slice(0, limit),
+    favoriteItem: ranked[0]?.display ?? "No favorite yet",
+    items,
   };
 }
 

@@ -4,18 +4,21 @@ import { readFile } from "fs/promises";
 import path from "path";
 import sharp from "sharp";
 import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/stats";
-import { layoutCollage } from "@/lib/collage-layout";
 
 // Used as a Dynamic Url image source in Como email campaigns. Como fetches
 // this per recipient at send time and expects a real image back, so instead
 // of redirecting to one static photo (see /api/favorite-item-photo), this
-// renders a one-off PNG per member: a cloud of their own order photos sized
-// by how often they ordered each one, with their favorite spelled out in
-// text underneath — so the wording always matches whichever photo is
-// biggest, without depending on Como's own merge-tag fields.
+// renders a one-off PNG per member: their top ordered items, each as a
+// small round photo next to its own name and order count.
 const WIDTH = 600;
 const HEIGHT = 350;
-const CAPTION_HEIGHT = 96;
+// A name longer than this would wrap or run past the count badge in the
+// fixed-width row — Satori has no CSS text-overflow support, so this is
+// truncated by hand instead of relying on the browser to clip it.
+const MAX_NAME_LENGTH = 30;
+function truncateName(name: string): string {
+  return name.length > MAX_NAME_LENGTH ? `${name.slice(0, MAX_NAME_LENGTH - 1).trimEnd()}…` : name;
+}
 // The real "12 Days of Rachel's" campaign palette — this image now sits in
 // a plain white card on the member-offer page, so it carries its own full
 // Red canvas rather than blending into a translucent card background.
@@ -235,11 +238,9 @@ export async function GET(request: NextRequest) {
     items.map(async (i) => ({
       name: i.name,
       count: i.count,
-      image: await loadImageDataUri(i.image.replace(/^\//, ""), "image/jpeg"),
+      image: i.image ? await loadImageDataUri(i.image.replace(/^\//, ""), "image/jpeg") : null,
     }))
   );
-
-  const tiles = layoutCollage(itemsWithDataUris, WIDTH, HEIGHT, { minSize: 100, maxSize: 240 });
 
   const collageImage = new ImageResponse(
     (
@@ -247,81 +248,13 @@ export async function GET(request: NextRequest) {
         style={{
           width: WIDTH,
           height: HEIGHT,
-          position: "relative",
           display: "flex",
+          flexDirection: "column",
           background: BG,
           overflow: "hidden",
         }}
       >
-        {/* Satori (the renderer behind ImageResponse) has no z-index — layers
-            stack in DOM order — so the biggest tile is rendered last, to sit
-            on top of whatever it overlaps. Tiles arrive sorted largest first,
-            since that's also "most ordered" order. */}
-        {[...tiles].reverse().map((t, i) => {
-          const badgeFontSize = Math.max(11, Math.min(20, Math.round(t.size / 13)));
-          return (
-            <div
-              key={i}
-              style={{
-                position: "absolute",
-                left: Math.round(t.x),
-                top: Math.round(t.y),
-                width: t.size,
-                height: t.size,
-                display: "flex",
-                transform: `rotate(${t.rotate}deg)`,
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: t.size,
-                  height: t.size,
-                  display: "flex",
-                  borderRadius: 22,
-                  overflow: "hidden",
-                  boxShadow: "0 12px 26px rgba(0,0,0,0.55)",
-                }}
-              >
-                <img
-                  src={t.item.image}
-                  width={t.size}
-                  height={t.size}
-                  style={{ objectFit: "cover" }}
-                />
-              </div>
-              <div
-                style={{
-                  position: "absolute",
-                  right: 8,
-                  bottom: 8,
-                  display: "flex",
-                  background: "rgba(10,10,10,0.82)",
-                  color: CREAM,
-                  fontFamily: "Nunito",
-                  fontWeight: 900,
-                  fontStyle: "italic",
-                  fontSize: badgeFontSize,
-                  padding: "3px 9px",
-                  borderRadius: 999,
-                }}
-              >
-                &times;{t.item.count}
-              </div>
-            </div>
-          );
-        })}
-
-        <div
-          style={{
-            position: "absolute",
-            top: 18,
-            left: 22,
-            display: "flex",
-          }}
-        >
+        <div style={{ display: "flex", flexDirection: "column", padding: "18px 26px 0" }}>
           <div
             style={{
               display: "flex",
@@ -336,51 +269,79 @@ export async function GET(request: NextRequest) {
           >
             Rachel&apos;s Wrapped
           </div>
+          <div
+            style={{
+              display: "flex",
+              marginTop: 6,
+              fontFamily: "Grandstander",
+              fontSize: 22,
+              fontWeight: 800,
+              fontStyle: "italic",
+              color: CREAM,
+            }}
+          >
+            Hey {data.firstName}, here&apos;s your top items
+          </div>
         </div>
 
         <div
           style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: WIDTH,
-            height: CAPTION_HEIGHT,
             display: "flex",
             flexDirection: "column",
+            flex: 1,
             justifyContent: "center",
-            padding: "0 26px",
-            background:
-              "linear-gradient(to bottom, rgba(23,23,23,0) 0%, rgba(14,14,14,0.94) 60%)",
+            gap: 10,
+            padding: "10px 26px 20px",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Nunito",
-              fontSize: 14,
-              fontWeight: 900,
-              fontStyle: "italic",
-              color: CREAM,
-              textTransform: "uppercase",
-              letterSpacing: 1,
-            }}
-          >
-            Hey {data.firstName}, your top item
-          </div>
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Grandstander",
-              fontSize: 28,
-              fontWeight: 800,
-              fontStyle: "italic",
-              color: CREAM,
-              marginTop: 2,
-            }}
-          >
-            {data.favoriteItem}
-          </div>
+          {itemsWithDataUris.map((item, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div
+                style={{
+                  display: "flex",
+                  width: 48,
+                  height: 48,
+                  flexShrink: 0,
+                  borderRadius: 999,
+                  overflow: "hidden",
+                  background: "rgba(255,255,255,0.14)",
+                }}
+              >
+                {item.image && (
+                  <img src={item.image} alt="" width={48} height={48} style={{ objectFit: "cover" }} />
+                )}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flex: 1,
+                  fontFamily: "Grandstander",
+                  fontSize: 18,
+                  fontWeight: 800,
+                  fontStyle: "italic",
+                  color: CREAM,
+                }}
+              >
+                {truncateName(item.name)}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexShrink: 0,
+                  background: "rgba(10,10,10,0.35)",
+                  color: CREAM,
+                  fontFamily: "Nunito",
+                  fontWeight: 900,
+                  fontStyle: "italic",
+                  fontSize: 13,
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                }}
+              >
+                &times;{item.count}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     ),

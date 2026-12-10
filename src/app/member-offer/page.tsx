@@ -143,30 +143,32 @@ export default async function MemberOfferPage({
         </div>
       </div>
 
-      <section className="flex flex-col items-center gap-1 overflow-hidden rounded-2xl bg-white text-center shadow-sm">
-        {/* The collage is built from their own order photos, but a Sunset
-            home base means those photos are tied to a store that's gone —
-            skip the image and keep just the text for this group. */}
-        {!isSunsetHomeBase && (
+      <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+        {isSunsetHomeBase ? (
+          // The image is built from their own order photos, all tied to a
+          // store that's gone now — fall back to a plain text list instead.
+          <div className="flex flex-col items-center gap-1 px-6 py-6 text-center">
+            <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your Top Items</p>
+            <div className="mt-1 flex flex-col items-center gap-1">
+              {wrapped.topItems.map((item) => (
+                <p key={item.name} className="font-display text-xl font-extrabold text-brand">
+                  {item.name}
+                </p>
+              ))}
+            </div>
+          </div>
+        ) : (
+          // The image already shows each item's own photo next to its own
+          // name and count, so there's nothing left for a text list to add.
           // eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG/JPEG from our own API, not a static asset next/image can optimize
           <img
             src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
-            alt={wrapped.favoriteItem}
+            alt="Your top items"
             width={600}
             height={350}
             className="w-full object-cover"
           />
         )}
-        <div className="flex flex-col items-center gap-1 px-6 py-6">
-          <p className="text-xs font-medium uppercase tracking-wide text-brand/70">Your Top Items</p>
-          <div className="mt-1 flex flex-col items-center gap-1">
-            {wrapped.topItems.map((item) => (
-              <p key={item.name} className="font-display text-xl font-extrabold text-brand">
-                {item.name}
-              </p>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* Sunset has closed — naming it as someone's home base reads as if
