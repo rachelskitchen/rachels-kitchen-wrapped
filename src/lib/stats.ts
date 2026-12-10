@@ -56,6 +56,13 @@ function isSizeLabel(name: string): boolean {
   return SIZE_LABEL_PATTERN.test(name.trim());
 }
 
+// A fountain drink refill or a plain side of toast is too incidental to
+// spotlight as someone's "favorite" or list as a Top Item - they still
+// count toward distinctItemsCount, just never rank or get named here.
+function isExcludedFromTopItems(normalizedKey: string): boolean {
+  return normalizedKey.includes("fountain drink") || normalizedKey === "side toast";
+}
+
 // Online orders are logged in ALL CAPS while in-store orders use Title
 // Case. Same item, different casing — normalize so they count together.
 function normalizeItemKey(name: string): string {
@@ -170,7 +177,9 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
 
   const itemCounts = countItems(tickets);
   const distinctItemsCount = itemCounts.size;
-  const topItems = [...itemCounts.values()]
+  const topItems = [...itemCounts.entries()]
+    .filter(([key]) => !isExcludedFromTopItems(key))
+    .map(([, v]) => v)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5)
     .map((i) => ({ name: i.display, count: i.count }));
@@ -328,7 +337,10 @@ export async function getMemberCollageData(
 
   const tickets = buildTickets(purchases);
   const itemCounts = countItems(tickets);
-  const ranked = [...itemCounts.values()].sort((a, b) => b.count - a.count);
+  const ranked = [...itemCounts.entries()]
+    .filter(([key]) => !isExcludedFromTopItems(key))
+    .map(([, v]) => v)
+    .sort((a, b) => b.count - a.count);
 
   const withImages: CollageItem[] = [];
   for (const { display, count } of ranked) {
