@@ -20,7 +20,7 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Rachel's Kitchen Wrapped",
+  title: "Rachel's Wrapped",
   description: "Your year of Rachel's Kitchen, wrapped up.",
 };
 

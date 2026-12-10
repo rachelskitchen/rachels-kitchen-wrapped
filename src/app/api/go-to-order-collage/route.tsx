@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
                 textTransform: "uppercase",
               }}
             >
-              Rachel&apos;s Kitchen, Wrapped
+              Rachel&apos;s Wrapped
             </div>
 
             <div
@@ -334,7 +334,7 @@ export async function GET(request: NextRequest) {
               textTransform: "uppercase",
             }}
           >
-            Rachel&apos;s Kitchen, Wrapped
+            Rachel&apos;s Wrapped
           </div>
         </div>
 

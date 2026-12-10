@@ -53,7 +53,6 @@ export default async function MemberOfferPage({
         <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
           <div className="flex flex-col items-center gap-3 text-center">
             <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={180} height={120} priority />
-            <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
             {lapsedMember.firstName && (
               <h1 className="font-display text-3xl font-black text-brand">Hey {lapsedMember.firstName}!</h1>
             )}
@@ -71,7 +70,8 @@ export default async function MemberOfferPage({
           </section>
 
           <p className="text-center text-sm text-brand/70">
-            We don&rsquo;t have any 2026 visits on file for you &mdash; but 2027 is a clean slate.
+            It looks like we don&rsquo;t have visits logged on this Preferred Guest account. Let&rsquo;s start 2027
+            right with a visit to your local Rachel&rsquo;s Kitchen. We hope to see you soon!
           </p>
 
           <section className="flex flex-col items-center gap-3 rounded-3xl bg-brand px-6 py-8 text-center text-brand-light shadow-lg">
@@ -81,7 +81,8 @@ export default async function MemberOfferPage({
           </section>
 
           <p className="mt-2 text-center text-base text-brand/60">
-            Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more great meals ahead.
+            Thanks for being a loyal member of our Preferred Guest program. Here&rsquo;s to more wholesome &amp;
+            delicious meals ahead.
           </p>
         </main>
       );
@@ -102,9 +103,9 @@ export default async function MemberOfferPage({
     <main className="mx-auto flex min-h-full w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
       <div className="flex flex-col items-center gap-3 text-center">
         <Image src="/12-days-logo.png" alt="12 Days of Rachel's" width={180} height={120} priority />
-        <p className="font-display text-lg tracking-wide text-brand">Your Wrapped</p>
         <h1 className="font-display text-3xl font-black text-brand">
-          Hey {wrapped.firstName}! Here&rsquo;s your {wrapped.lastVisit.getUTCFullYear()}
+          Hey {wrapped.firstName}! Here&rsquo;s your Rachel&rsquo;s Wrapped year in food for{" "}
+          {wrapped.lastVisit.getUTCFullYear()}.
         </h1>
       </div>
 
@@ -227,7 +228,8 @@ export default async function MemberOfferPage({
       )}
 
       <p className="mt-2 text-center text-base text-brand/60">
-        Thanks for being part of Rachel&rsquo;s Kitchen. Here&rsquo;s to more great meals ahead.
+        Thanks for being a loyal member of our Preferred Guest program. Here&rsquo;s to more wholesome &amp; delicious
+        meals ahead.
       </p>
     </main>
   );

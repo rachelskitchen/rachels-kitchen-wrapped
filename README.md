@@ -1,4 +1,4 @@
-# Rachel's Kitchen Wrapped
+# Rachel's Wrapped
 
 A personal "year in review" page for Rachel's Kitchen members — like Spotify
 Wrapped, but for everything they've ordered. Each member gets a unique link
