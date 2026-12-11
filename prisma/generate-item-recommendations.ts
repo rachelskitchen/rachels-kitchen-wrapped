@@ -18,7 +18,7 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
-import { buildTickets, countItems, isExcludedFromTopItems } from "../src/lib/stats";
+import { buildTickets, countItems, isExcludedFromTopItems, normalizeItemKey } from "../src/lib/stats";
 import { findMenuImage } from "../src/lib/menu-images";
 
 const prisma = new PrismaClient();
@@ -43,6 +43,19 @@ function isDrink(name: string): boolean {
 async function main() {
   console.log("Loading purchases...");
   const rows = await prisma.purchase.findMany({ orderBy: { ticketDate: "asc" } });
+
+  // "Rachel's Kitchen Express on Sunset" (location "Sunset") closed - its
+  // own "Express"-prefixed item names (and a few Sunset-only items with no
+  // such prefix, like the Cheesy Chicken Breakfast Burrito) still show up
+  // as someone's real favorite, which is fine, but suggesting one to try
+  // in 2027 makes no sense once nowhere sells it. An item earns a spot here
+  // only if it was also ever rung up somewhere still open.
+  const availableAtOpenLocation = new Set<string>();
+  for (const row of rows) {
+    if (row.location !== "Sunset" && row.location !== "Other") {
+      availableAtOpenLocation.add(normalizeItemKey(row.itemName));
+    }
+  }
 
   console.log("Grouping by member...");
   const byEmail = new Map<string, typeof rows>();
@@ -99,6 +112,7 @@ async function main() {
     // to be backups left for a member who already has one or two of the
     // top global picks.
     const top = [...coCounts.entries()]
+      .filter(([item]) => availableAtOpenLocation.has(item))
       .sort((a, b) => b[1] - a[1])
       .map(([item]) => canonicalDisplay.get(item) ?? item)
       .filter((display) => findMenuImage(display) !== null && !isDrink(display))

@@ -72,7 +72,7 @@ export function isExcludedFromTopItems(normalizedKey: string): boolean {
 
 // Online orders are logged in ALL CAPS while in-store orders use Title
 // Case. Same item, different casing — normalize so they count together.
-function normalizeItemKey(name: string): string {
+export function normalizeItemKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
