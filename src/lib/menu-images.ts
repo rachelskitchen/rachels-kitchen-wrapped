@@ -57,6 +57,7 @@ const MENU_IMAGES: { name: string; file: string }[] = [
   { name: "Immune Booster Juice", file: "immune-booster-juice.jpg" },
   { name: "Carrot Juice", file: "carrot-juice.jpg" },
   { name: "Watermelon Juice", file: "watermelon-juice.jpg" },
+  { name: "Turmeric Glow Juice", file: "turmeric-glow-juice.jpg" },
   { name: "Hawaiian Bliss Smoothie", file: "hawaiian-bliss-smoothie.jpg" },
   { name: "Sunrise Smoothie", file: "sunrise-smoothie.jpg" },
   { name: "Açaí Berry Smoothie", file: "a-a-berry-smoothie.jpg" },
@@ -88,10 +89,11 @@ const MENU_IMAGE_TOKENS = MENU_IMAGES.map((entry) => ({
 }));
 
 // Purchase item names rarely match a menu item's name exactly (extra
-// descriptive words, different word order), so this scores each known menu
-// photo by what fraction of ITS words show up in the purchase item's name,
-// and only accepts a match once most of those words are present.
-export function findMenuImage(itemName: string): string | null {
+// descriptive words, different word order, a "Half " portion prefix), so
+// this scores each known menu photo by what fraction of ITS words show up
+// in the purchase item's name, and only accepts a match once most of those
+// words are present.
+export function findMenuEntry(itemName: string): { name: string; file: string } | null {
   const itemTokens = new Set(tokens(itemName));
   if (itemTokens.size === 0) return null;
 
@@ -100,15 +102,20 @@ export function findMenuImage(itemName: string): string | null {
   // "Açaí" is stripped to nothing) — when that happens, prefer whichever
   // candidate name is more specific (more of its own words), rather than
   // just whichever happened to come first in the list.
-  let best: { file: string; score: number; tokenCount: number } | null = null;
+  let best: { name: string; file: string; score: number; tokenCount: number } | null = null;
   for (const entry of MENU_IMAGE_TOKENS) {
     if (entry.tokens.length === 0) continue;
     const overlap = entry.tokens.filter((t) => itemTokens.has(t)).length;
     const score = overlap / entry.tokens.length;
     if (score < 0.75) continue;
     if (!best || score > best.score || (score === best.score && entry.tokens.length > best.tokenCount)) {
-      best = { file: entry.file, score, tokenCount: entry.tokens.length };
+      best = { name: entry.name, file: entry.file, score, tokenCount: entry.tokens.length };
     }
   }
-  return best ? `/menu-images/${best.file}` : null;
+  return best ? { name: best.name, file: best.file } : null;
+}
+
+export function findMenuImage(itemName: string): string | null {
+  const entry = findMenuEntry(itemName);
+  return entry ? `/menu-images/${entry.file}` : null;
 }
