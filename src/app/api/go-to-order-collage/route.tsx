@@ -311,6 +311,14 @@ export async function GET(request: NextRequest) {
   // already use (120px wide, 34 chars) - a wider tied tile gets more room
   // for a name before it needs the "…" cutoff.
   const tiedNameMaxLength = Math.max(20, Math.round(tiedTileWidth / 3.3));
+  // With only one item ever ordered there are no runner-ups to fill the
+  // panel's lower half, and the hero's own left-aligned photo-then-text
+  // row left that empty space looking unbalanced/off-center. Centered as
+  // its own case rather than folded into the hero layout below, since the
+  // hero's text column relies on flex:1 to stretch into where the
+  // runner-ups would otherwise sit - exactly the stretch this case has
+  // nothing to stretch into.
+  const isSingleItem = items.length === 1;
 
   const collageImage = new ImageResponse(
     (
@@ -400,6 +408,73 @@ export async function GET(request: NextRequest) {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        ) : isSingleItem ? (
+          // Satori (the renderer behind ImageResponse) needs flexDirection
+          // spelled out here - leaving it to default to "row" the way a
+          // browser would left this unsymmetrically off-center, confirmed
+          // by diffing left/right pixel margins directly, not just by eye.
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              width: WIDTH,
+              height: HEIGHT,
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 18,
+            }}
+          >
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 264,
+                height: 176,
+                flexShrink: 0,
+                borderRadius: 12,
+                overflow: "hidden",
+                background: "#ffffff",
+              }}
+            >
+              {hero.image ? (
+                <img src={hero.image} alt="" width={264} height={176} style={{ objectFit: "contain" }} />
+              ) : (
+                utensilsIcon("large")
+              )}
+              {countBadge(hero.count, "large")}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", maxWidth: 280, gap: 4 }}>
+              <div
+                style={{
+                  display: "flex",
+                  fontFamily: "Nunito",
+                  fontSize: 12,
+                  fontWeight: 900,
+                  fontStyle: "italic",
+                  letterSpacing: 1.5,
+                  color: "rgba(190,66,39,0.7)",
+                  textTransform: "uppercase",
+                }}
+              >
+                Your #1 this year
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  fontFamily: "Grandstander",
+                  fontSize: 25,
+                  fontWeight: 800,
+                  fontStyle: "italic",
+                  color: TEXT_COLOR,
+                  lineHeight: 1.15,
+                }}
+              >
+                {truncateName(hero.name, 34)}
+              </div>
             </div>
           </div>
         ) : (
