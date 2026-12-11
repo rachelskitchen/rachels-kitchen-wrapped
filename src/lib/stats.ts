@@ -70,6 +70,21 @@ export function isExcludedFromTopItems(normalizedKey: string): boolean {
   return normalizedKey.includes("fountain drink") || normalizedKey.startsWith("side ");
 }
 
+// A gift card purchase ("Gift Card", "Holiday Promo Gift Card") isn't a
+// meal, and beer/wine (sold by brand or varietal, never literally "Beer" or
+// "Wine" - confirmed against the real item names: Lager, Stout, Pale Ale,
+// Pinot Grigio/Noir, Cabernet Sauvignon, Chardonnay, Sauvignon Blanc,
+// Champagne, Mimosa) isn't food - neither belongs as anyone's "favorite," a
+// Top Item, or a recommendation candidate, or (when it's the only line on a
+// ticket) counting as a visit at all. Filtered out of a member's purchases
+// up front, before tickets are even built, so it disappears from every
+// count and list that follows rather than needing its own exclusion at
+// each one.
+const ALCOHOL_PATTERN = /\b(lager|ale|stout|pinot|cabernet|sauvignon|chardonnay|champagne|mimosa)\b/i;
+export function isExcludedFromPurchases(itemName: string): boolean {
+  return /gift card/i.test(itemName) || ALCOHOL_PATTERN.test(itemName);
+}
+
 // Online orders are logged in ALL CAPS while in-store orders use Title
 // Case. Same item, different casing — normalize so they count together.
 export function normalizeItemKey(name: string): string {
@@ -197,10 +212,12 @@ export function countItems(tickets: Map<string, Ticket>): Map<string, { display:
 // matches it against either column rather than assuming which kind it is.
 export async function getMemberWrapped(memberIdentifier: string): Promise<MemberWrapped | null> {
   const id = memberIdentifier.trim();
-  const purchases = await prisma.purchase.findMany({
-    where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
-    orderBy: { ticketDate: "asc" },
-  });
+  const purchases = (
+    await prisma.purchase.findMany({
+      where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
+      orderBy: { ticketDate: "asc" },
+    })
+  ).filter((p) => !isExcludedFromPurchases(p.itemName));
 
   if (purchases.length === 0) return null;
 
@@ -368,10 +385,12 @@ export async function getMemberCollageData(
   limit = 5
 ): Promise<MemberCollageData | null> {
   const id = memberIdentifier.trim();
-  const purchases = await prisma.purchase.findMany({
-    where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
-    orderBy: { ticketDate: "asc" },
-  });
+  const purchases = (
+    await prisma.purchase.findMany({
+      where: { OR: [{ comoMemberId: id }, { membershipKey: id }] },
+      orderBy: { ticketDate: "asc" },
+    })
+  ).filter((p) => !isExcludedFromPurchases(p.itemName));
   if (purchases.length === 0) return null;
 
   const tickets = buildTickets(purchases);

@@ -20,7 +20,7 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
-import { buildTickets, countItems, isExcludedFromTopItems, normalizeItemKey } from "../src/lib/stats";
+import { buildTickets, countItems, isExcludedFromPurchases, isExcludedFromTopItems, normalizeItemKey } from "../src/lib/stats";
 import { findMenuEntry } from "../src/lib/menu-images";
 
 const prisma = new PrismaClient();
@@ -47,7 +47,9 @@ function isDrink(name: string): boolean {
 
 async function main() {
   console.log("Loading purchases...");
-  const rows = await prisma.purchase.findMany({ orderBy: { ticketDate: "asc" } });
+  const rows = (await prisma.purchase.findMany({ orderBy: { ticketDate: "asc" } })).filter(
+    (p) => !isExcludedFromPurchases(p.itemName)
+  );
 
   // "Rachel's Kitchen Express on Sunset" (location "Sunset") closed - its
   // own "Express"-prefixed item names (and a few Sunset-only items with no
