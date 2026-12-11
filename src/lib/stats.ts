@@ -61,13 +61,18 @@ function isSizeLabel(name: string): boolean {
   return SIZE_LABEL_PATTERN.test(name.trim());
 }
 
-// A fountain drink refill or a side item (every raw POS name for one starts
-// with "SIDE ", e.g. "SIDE Toast", "SIDE Fries") is too incidental to
-// spotlight as someone's "favorite" or list as a Top Item - distinctItemsCount
-// excludes them too, so "Dishes tried" never outnumbers what Top Items could
-// actually show a photo of.
+// A fountain drink refill, a side item (every raw POS name for one starts
+// with "SIDE ", e.g. "SIDE Toast", "SIDE Fries"), or "Chop My Salad" (a
+// modifier line - asking to have an already-ordered salad chopped, not a
+// dish of its own) is too incidental to spotlight as someone's "favorite"
+// or list as a Top Item - distinctItemsCount excludes them too, so "Dishes
+// tried" never outnumbers what Top Items could actually show a photo of.
 export function isExcludedFromTopItems(normalizedKey: string): boolean {
-  return normalizedKey.includes("fountain drink") || normalizedKey.startsWith("side ");
+  return (
+    normalizedKey.includes("fountain drink") ||
+    normalizedKey.startsWith("side ") ||
+    normalizedKey === "chop my salad"
+  );
 }
 
 // A gift card purchase ("Gift Card", "Holiday Promo Gift Card") isn't a
@@ -131,9 +136,15 @@ function recommendationsFor(
 }
 
 function toTitleCase(name: string): string {
+  // \b\w only sees ASCII letters as "word" characters, so an accented name
+  // like "açaí" reads as three separate words to it (ç and í count as
+  // breaks), capitalizing the a after ç too - "AçAí" instead of "Açaí".
+  // \p{L} covers every Unicode letter, so this capitalizes a letter only
+  // when nothing letter-like (or an apostrophe, so "Rachel's" stays put)
+  // comes right before it.
   return name
     .toLowerCase()
-    .replace(/(?<!['’])\b\w/g, (c) => c.toUpperCase());
+    .replace(/(?<![\p{L}'’])\p{L}/gu, (c) => c.toUpperCase());
 }
 
 export type MemberWrapped = {
