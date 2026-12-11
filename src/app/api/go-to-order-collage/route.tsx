@@ -243,6 +243,17 @@ export async function GET(request: NextRequest) {
   );
   const [hero, ...runnerUps] = itemsWithDataUris;
 
+  // This panel's own palette - white with the same vivid orange
+  // (rgb(247,161,26)) order.rachelskitchen.com uses for its own nav links -
+  // distinct from the red/cream "12 Days" campaign colors (BG/CREAM) the
+  // win-back and not-found images below still use.
+  const PANEL_BG = "#ffffff";
+  const ORANGE = "#f7a11a";
+  // Photo boxes are white too, so a border and soft shadow is what keeps
+  // each one reading as its own card against the white panel behind it.
+  const CARD_BORDER = "1px solid rgba(247,161,26,0.25)";
+  const CARD_SHADOW = "0 2px 8px rgba(190,66,39,0.12)";
+
   // A small "xN" chip in the same bottom-right corner on every photo,
   // hero or runner-up - one visual language for "how many times."
   function countBadge(count: number, size: "large" | "small") {
@@ -253,8 +264,8 @@ export async function GET(request: NextRequest) {
           right: size === "large" ? 8 : 5,
           bottom: size === "large" ? 8 : 5,
           display: "flex",
-          background: "rgba(10,10,10,0.55)",
-          color: CREAM,
+          background: ORANGE,
+          color: "#ffffff",
           fontFamily: "Nunito",
           fontWeight: 900,
           fontStyle: "italic",
@@ -276,7 +287,7 @@ export async function GET(request: NextRequest) {
           height: HEIGHT,
           display: "flex",
           flexDirection: "column",
-          background: BG,
+          background: PANEL_BG,
           overflow: "hidden",
         }}
       >
@@ -289,7 +300,7 @@ export async function GET(request: NextRequest) {
               fontWeight: 900,
               fontStyle: "italic",
               letterSpacing: 2,
-              color: CREAM,
+              color: ORANGE,
               textTransform: "uppercase",
             }}
           >
@@ -303,7 +314,7 @@ export async function GET(request: NextRequest) {
               fontSize: 18,
               fontWeight: 800,
               fontStyle: "italic",
-              color: CREAM,
+              color: ORANGE,
             }}
           >
             Hey {data.firstName}, here&apos;s your top items
@@ -326,6 +337,8 @@ export async function GET(request: NextRequest) {
               borderRadius: 10,
               overflow: "hidden",
               background: "#ffffff",
+              border: CARD_BORDER,
+              boxShadow: CARD_SHADOW,
             }}
           >
             {hero.image && (
@@ -342,7 +355,7 @@ export async function GET(request: NextRequest) {
                 fontWeight: 900,
                 fontStyle: "italic",
                 letterSpacing: 1.5,
-                color: "rgba(242,228,216,0.75)",
+                color: "rgba(247,161,26,0.8)",
                 textTransform: "uppercase",
               }}
             >
@@ -355,7 +368,7 @@ export async function GET(request: NextRequest) {
                 fontSize: 25,
                 fontWeight: 800,
                 fontStyle: "italic",
-                color: CREAM,
+                color: ORANGE,
                 lineHeight: 1.15,
               }}
             >
@@ -388,6 +401,8 @@ export async function GET(request: NextRequest) {
                     borderRadius: 8,
                     overflow: "hidden",
                     background: "#ffffff",
+                    border: CARD_BORDER,
+                    boxShadow: CARD_SHADOW,
                   }}
                 >
                   {item.image && (
@@ -403,7 +418,7 @@ export async function GET(request: NextRequest) {
                     fontSize: 12,
                     fontWeight: 800,
                     fontStyle: "italic",
-                    color: CREAM,
+                    color: ORANGE,
                   }}
                 >
                   {truncateName(item.name, 20)}
