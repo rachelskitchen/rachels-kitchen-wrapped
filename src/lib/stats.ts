@@ -84,27 +84,21 @@ export function normalizeItemKey(name: string): string {
 // favorite for exactly this) against what this member has actually
 // ordered keeps the suggestion genuinely new to them.
 //
-// A favorite with too few fans behind it (or one where every fan-backed
-// candidate turns out to already be this member's own) has no
-// favorite-specific entry to fall back on - rather than showing nothing,
-// this falls back to "__fallback__", a broadly-popular list the generator
-// stores under that reserved key, so every member sees a recommendation.
-// `generic` tells the caller which case it got, since "popular with other
-// X fans" would be a false claim for the generic list.
+// No generic fallback here on purpose: every entry in the file already
+// came from real other fans of that exact favorite (see MIN_FANS in
+// prisma/generate-item-recommendations.ts), so a favorite rare enough to
+// have no entry, or whose fan-backed picks turn out to already be this
+// member's own, simply gets no recommendation shown rather than a
+// mislabeled "popular with everyone" claim.
 function recommendationsFor(
   favoriteName: string,
   realDishes: [string, { display: string; count: number }][]
-): { items: string[]; generic: boolean } | null {
-  const lookup = itemRecommendations as Record<string, string[]>;
+): string[] | null {
+  const candidates = (itemRecommendations as Record<string, string[]>)[normalizeItemKey(favoriteName)];
+  if (!candidates) return null;
   const alreadyOrdered = new Set(realDishes.map(([key]) => key));
-  const freshFrom = (candidates: string[] | undefined) =>
-    (candidates ?? []).filter((name) => !alreadyOrdered.has(normalizeItemKey(name))).slice(0, 2);
-
-  const specific = freshFrom(lookup[normalizeItemKey(favoriteName)]);
-  if (specific.length > 0) return { items: specific, generic: false };
-
-  const generic = freshFrom(lookup["__fallback__"]);
-  return generic.length > 0 ? { items: generic, generic: true } : null;
+  const fresh = candidates.filter((name) => !alreadyOrdered.has(normalizeItemKey(name))).slice(0, 2);
+  return fresh.length > 0 ? fresh : null;
 }
 
 function toTitleCase(name: string): string {
@@ -126,12 +120,10 @@ export type MemberWrapped = {
   locationStyle: string;
   // Precomputed (see prisma/generate-item-recommendations.ts), not live —
   // deliberately phrased as "popular with fans of X," not "customers like
-  // you," since a real personalized signal isn't there in this data. Falls
-  // back to a generic, broadly-popular pick (recommendationsAreGeneric:
-  // true) when the favorite has no fan-backed suggestion of its own, so
-  // this is only ever null when nothing passed either list's own filters.
+  // you," since a real personalized signal isn't there in this data. Only
+  // ever null, never a generic substitute, when the favorite has no real
+  // fan-backed suggestion of its own.
   popularWithFans: string[] | null;
-  recommendationsAreGeneric: boolean;
   lastVisit: Date;
 };
 
@@ -240,8 +232,6 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   const [favoriteLocation] =
     rankedLocations.find(([name]) => name !== "Other") ?? rankedLocations[0];
 
-  const recommendation = topItems[0] ? recommendationsFor(topItems[0].name, realDishes) : null;
-
   return {
     firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
     email: purchases[0].email,
@@ -256,8 +246,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     // a single real location (ignoring the "Other" catch-all) means they've
     // never branched out, anything more makes them an Explorer.
     locationStyle: locationVisits.size <= 1 ? "One-Location Loyalist" : "Explorer",
-    popularWithFans: recommendation ? recommendation.items : null,
-    recommendationsAreGeneric: recommendation?.generic ?? false,
+    popularWithFans: topItems[0] ? recommendationsFor(topItems[0].name, realDishes) : null,
     lastVisit: purchases[purchases.length - 1].ticketDate,
   };
 }

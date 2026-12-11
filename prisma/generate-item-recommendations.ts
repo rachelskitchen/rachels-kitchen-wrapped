@@ -5,8 +5,10 @@
 // Deliberately modest in what it claims: cross-member "shared favorite"
 // co-occurrence turned out to be dominated by whatever's broadly popular
 // (confirmed by hand against the real data), so this only ever says
-// "popular with fans of X," never "customers like you," and only for
-// favorites with enough members behind them to mean something.
+// "popular with fans of X," never "customers like you" - and only when
+// there's a real "other fan" to back that claim (see MIN_FANS below), never
+// a generic "popular with everyone" fallback for a favorite too rare to
+// have one.
 //
 // Reuses buildTickets/countItems from stats.ts — the same per-ticket
 // "which line is the real dish" logic the live favoriteItem is computed
@@ -23,9 +25,12 @@ import { findMenuEntry } from "../src/lib/menu-images";
 
 const prisma = new PrismaClient();
 
-// A favorite shared by only a handful of members isn't a real enough
-// sample to make a claim from.
-const MIN_FANS = 20;
+// Below this there's no "other" fan to speak of - the one-member case
+// would mean "popular with other X fans" is really just "this one
+// person's own order history," which isn't a real claim. 2 is the floor
+// that keeps the claim true, not a sample-size bar; a rare dish still
+// deserves its own genuine recommendation over no recommendation at all.
+const MIN_FANS = 2;
 
 // A smoothie or juice is a perfectly real favorite - the live page's own
 // "Your #1 this year" allows one, and this lookup is keyed off exactly that
@@ -135,22 +140,6 @@ async function main() {
     const top = rankByMenuName(coCounts, 6);
     if (top.length > 0) result[favorite] = top;
   }
-
-  // A favorite with too few fans behind it never gets an entry above, which
-  // used to mean no recommendation at all for anyone whose favorite is that
-  // rare (or whose fan-backed picks turn out to already be their own) -
-  // stored under this reserved key (never a real dish's normalized name) as
-  // a fallback: whatever's broadly popular across every member, regardless
-  // of favorite, so there's always something to fall back to. Keeps more
-  // candidates (10) than any per-favorite list since it's the last resort
-  // for potentially many different members' already-ordered dishes.
-  const globalCounts = new Map<string, number>();
-  for (const dishes of dishesOf.values()) {
-    for (const [item, n] of dishes) {
-      globalCounts.set(item, (globalCounts.get(item) ?? 0) + n);
-    }
-  }
-  result["__fallback__"] = rankByMenuName(globalCounts, 10);
 
   const outPath = path.join(__dirname, "../src/lib/item-recommendations.json");
   fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + "\n");

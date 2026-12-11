@@ -262,9 +262,7 @@ export default async function MemberOfferPage({
                 </p>
               ))}
             </div>
-            <p className="text-sm text-brand/70">
-              {wrapped.recommendationsAreGeneric ? "A favorite with our guests" : `Popular with other ${wrapped.favoriteItem} fans`}
-            </p>
+            <p className="text-sm text-brand/70">Popular with other {wrapped.favoriteItem} fans</p>
           </div>
         )
       )}
