@@ -100,13 +100,11 @@ export async function GET(request: NextRequest) {
 
     if (lapsedMember) {
       // No purchase history means no personal photos to draw on, so this
-      // uses a fixed, broadly appealing spread of real menu photos instead —
-      // food, not a logo, is what should sell someone on coming back.
-      const backdropFiles = ["arugula-pear-salad.jpg", "bbq-chicken-wrap.jpg", "buttermilk-pancakes.jpg"];
-      const backdropPhotos = await Promise.all(
-        backdropFiles.map((f) => loadImageDataUri(`menu-images/${f}`, "image/jpeg"))
-      );
-      const tileWidth = WIDTH / backdropPhotos.length;
+      // uses one broadly appealing menu photo instead — food, not a logo,
+      // is what should sell someone on coming back. One full-bleed photo
+      // reads cleanly; three stitched side by side (tried first) left hard,
+      // choppy seams where dissimilar photos butted up against each other.
+      const backdropPhoto = await loadImageDataUri("menu-images/buttermilk-pancakes.jpg", "image/jpeg");
       const winBack = new ImageResponse(
         (
           <div
@@ -119,17 +117,12 @@ export async function GET(request: NextRequest) {
               overflow: "hidden",
             }}
           >
-            <div style={{ position: "absolute", top: 0, left: 0, display: "flex" }}>
-              {backdropPhotos.map((src, i) => (
-                <img
-                  key={i}
-                  src={src}
-                  width={tileWidth}
-                  height={HEIGHT}
-                  style={{ objectFit: "cover", opacity: 0.5 }}
-                />
-              ))}
-            </div>
+            <img
+              src={backdropPhoto}
+              width={WIDTH}
+              height={HEIGHT}
+              style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.5 }}
+            />
             <div
               style={{
                 position: "absolute",
