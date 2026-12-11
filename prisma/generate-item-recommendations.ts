@@ -57,6 +57,7 @@ const CATERING_ENTRY_NAMES = new Set([
   "Breakfast Wrap Platter",
   "Traditional Breakfast",
   "Sandwiches & Wraps",
+  "Wrap Platter & Salad",
   "Pasta Serves",
   "Pan Pasta",
   "Pasta Package",

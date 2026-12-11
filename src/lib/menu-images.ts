@@ -81,6 +81,12 @@ const MENU_IMAGES: { name: string; file: string }[] = [
   { name: "Breakfast Wrap Platter", file: "breakfast-burritos-wraps-catering.jpg" },
   { name: "Traditional Breakfast", file: "traditional-breakfast-catering.jpg" },
   { name: "Sandwiches & Wraps", file: "sandwiches-wraps-catering.jpg" },
+  // The same tray under its other real name: "Lunch & Dinner X-Y SW/Wrap
+  // Platter & Salad" - "SW" there is short for "Sandwich," not a word the
+  // "Sandwiches & Wraps" entry's own tokens can match. "Wrap Platter &
+  // Salad" instead, which is in every one of those raw names and (checked
+  // against the real data) nothing else that has a platter.
+  { name: "Wrap Platter & Salad", file: "sandwiches-wraps-catering.jpg" },
   // A single bare "Pasta" entry would fuzzy-match ANY unrelated pasta dish
   // not already registered on its own (e.g. "Kids Penne Pasta" - confirmed
   // against the real data) and hand it this tray photo too. Four entries
