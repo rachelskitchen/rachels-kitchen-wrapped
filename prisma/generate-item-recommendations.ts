@@ -20,7 +20,14 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
-import { buildTickets, countItems, isExcludedFromPurchases, isExcludedFromTopItems, normalizeItemKey } from "../src/lib/stats";
+import {
+  buildTickets,
+  compareByCountThenName,
+  countItems,
+  isExcludedFromPurchases,
+  isExcludedFromTopItems,
+  normalizeItemKey,
+} from "../src/lib/stats";
 import { findMenuEntry } from "../src/lib/menu-images";
 
 const prisma = new PrismaClient();
@@ -107,7 +114,7 @@ async function main() {
     );
     if (itemCounts.length === 0) continue;
     for (const [key, v] of itemCounts) canonicalDisplay.set(key, v.display);
-    const ranked = itemCounts.sort((a, b) => b[1].count - a[1].count);
+    const ranked = itemCounts.sort((a, b) => compareByCountThenName(a[1], b[1]));
     favoriteOf.set(email, ranked[0][0]);
     dishesOf.set(email, new Map(ranked.map(([key, v]) => [key, v.count])));
   }

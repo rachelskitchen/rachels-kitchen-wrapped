@@ -257,6 +257,26 @@ export function countItems(tickets: Map<string, Ticket>): Map<string, { display:
   return itemCounts;
 }
 
+// A genuine tie for #1 - not close, the exact same count - is common (a
+// 1-2-visit member who ordered two different dishes once each) and which
+// one a DB query happens to list first isn't a meaningful answer, just
+// row order. That matters beyond display: this page and the offline
+// recommendation generator (prisma/generate-item-recommendations.ts) run
+// their own separate queries, and if each broke a tie by row order alone
+// they could each pick a *different* side of the same tie - leaving a
+// tied member's own favorite without the matching precomputed
+// recommendation the other side got. Breaking the tie alphabetically by
+// display name instead is arbitrary, but it's the same arbitrary answer
+// every time, from both places - exported so the generator can sort its
+// own favorites the same way.
+export function compareByCountThenName(
+  a: { count: number; display: string },
+  b: { count: number; display: string }
+): number {
+  if (b.count !== a.count) return b.count - a.count;
+  return a.display.localeCompare(b.display);
+}
+
 // Como sends different ones of a member's several IDs depending on which
 // part of its system builds the link (a Dynamic Url image field has sent
 // Como Member ID; a Web Views-style link has sent Membership Key instead) —
@@ -286,7 +306,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   const distinctItemsCount = realDishes.length;
   const topItems = realDishes
     .map(([, v]) => v)
-    .sort((a, b) => b.count - a.count)
+    .sort(compareByCountThenName)
     .slice(0, 5)
     .map((i) => ({ name: i.display, count: i.count }));
 
@@ -450,7 +470,7 @@ export async function getMemberCollageData(
   const ranked = [...itemCounts.entries()]
     .filter(([key]) => !isExcludedFromTopItems(key))
     .map(([, v]) => v)
-    .sort((a, b) => b.count - a.count);
+    .sort(compareByCountThenName);
 
   const items: CollageItem[] = ranked
     .slice(0, limit)
