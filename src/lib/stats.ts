@@ -267,6 +267,12 @@ const WEEKEND_DAYS = new Set(["Friday", "Saturday", "Sunday"]);
 export type MemberVisitPattern = {
   visitorType: string;
   favoriteDayOfWeek: string;
+  // False when the top day is tied with another (e.g. one visit each on
+  // three different days) - favoriteDayOfWeek still names a day (picking
+  // one arbitrarily, the same way topBy's sort tie-break would), but
+  // nothing actually favors it, so the page needs this to know not to
+  // call it their "usual" day.
+  hasDominantDay: boolean;
   dayStyle: string;
   // How many timing visits this is based on — over half of members in the
   // timing export have just 1 or 2, where calling anything "usual" or
@@ -306,9 +312,13 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
   // this member comes in at all kinds of times, which is its own fun fact.
   const visitorType = topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
 
+  const [favoriteDayOfWeek, topDayCount] = topBy(dayCounts);
+  const tiedForTopDay = [...dayCounts.values()].filter((c) => c === topDayCount).length;
+
   return {
     visitorType,
-    favoriteDayOfWeek: topBy(dayCounts)[0],
+    favoriteDayOfWeek,
+    hasDominantDay: tiedForTopDay === 1,
     dayStyle: weekendVisits / visits.length >= 0.5 ? "Weekend Regular" : "Weekday Regular",
     sampleSize: visits.length,
   };
