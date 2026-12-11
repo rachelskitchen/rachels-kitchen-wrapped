@@ -249,9 +249,8 @@ export async function GET(request: NextRequest) {
   // win-back and not-found images below still use.
   const PANEL_BG = "#ffffff";
   const ORANGE = "#f7a11a";
-  // Photo boxes are white too, so a border and soft shadow is what keeps
-  // each one reading as its own card against the white panel behind it.
-  const CARD_BORDER = "1px solid rgba(247,161,26,0.25)";
+  // No border - the photo should just float on the white panel. A soft
+  // shadow alone still separates it from the page without outlining it.
   const CARD_SHADOW = "0 2px 8px rgba(190,66,39,0.12)";
 
   // A small "xN" chip in the same bottom-right corner on every photo,
@@ -337,7 +336,6 @@ export async function GET(request: NextRequest) {
               borderRadius: 10,
               overflow: "hidden",
               background: "#ffffff",
-              border: CARD_BORDER,
               boxShadow: CARD_SHADOW,
             }}
           >
@@ -401,7 +399,6 @@ export async function GET(request: NextRequest) {
                     borderRadius: 8,
                     overflow: "hidden",
                     background: "#ffffff",
-                    border: CARD_BORDER,
                     boxShadow: CARD_SHADOW,
                   }}
                 >
