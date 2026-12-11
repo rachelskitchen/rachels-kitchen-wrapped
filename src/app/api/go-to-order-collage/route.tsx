@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
               src={backdropPhoto}
               width={WIDTH}
               height={HEIGHT}
-              style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.5 }}
+              style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.85 }}
             />
             <div
               style={{
@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
                 right: 0,
                 bottom: 0,
                 display: "flex",
-                background: "linear-gradient(180deg, rgba(60,20,12,0.55) 0%, rgba(60,20,12,0.92) 100%)",
+                background: "linear-gradient(180deg, rgba(60,20,12,0.3) 0%, rgba(60,20,12,0.75) 100%)",
               }}
             />
 
