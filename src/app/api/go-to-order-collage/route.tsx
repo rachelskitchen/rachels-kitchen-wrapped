@@ -249,9 +249,6 @@ export async function GET(request: NextRequest) {
   // win-back and not-found images below still use.
   const PANEL_BG = "#ffffff";
   const ORANGE = "#f7a11a";
-  // No border - the photo should just float on the white panel. A soft
-  // shadow alone still separates it from the page without outlining it.
-  const CARD_SHADOW = "0 2px 8px rgba(190,66,39,0.12)";
 
   // A small "xN" chip in the same bottom-right corner on every photo,
   // hero or runner-up - one visual language for "how many times."
@@ -336,7 +333,6 @@ export async function GET(request: NextRequest) {
               borderRadius: 10,
               overflow: "hidden",
               background: "#ffffff",
-              boxShadow: CARD_SHADOW,
             }}
           >
             {hero.image && (
@@ -399,7 +395,6 @@ export async function GET(request: NextRequest) {
                     borderRadius: 8,
                     overflow: "hidden",
                     background: "#ffffff",
-                    boxShadow: CARD_SHADOW,
                   }}
                 >
                   {item.image && (
