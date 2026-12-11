@@ -100,11 +100,15 @@ export async function GET(request: NextRequest) {
 
     if (lapsedMember) {
       // No purchase history means no personal photos to draw on, so this
-      // uses one broadly appealing menu photo instead — food, not a logo,
-      // is what should sell someone on coming back. One full-bleed photo
-      // reads cleanly; three stitched side by side (tried first) left hard,
-      // choppy seams where dissimilar photos butted up against each other.
-      const backdropPhoto = await loadImageDataUri("menu-images/buttermilk-pancakes.jpg", "image/jpeg");
+      // uses a broadly appealing photo instead — food, not a logo, is what
+      // should sell someone on coming back. Pulled straight from the real
+      // site's own homepage hero (rachelskitchen.com): a single real flat
+      // lay, several real dishes shot together as one photo, is the design
+      // that site already leans on for exactly this "come try everything"
+      // feeling - stitching separate individual menu photos together
+      // (tried first, both as one photo and as three side by side) only
+      // ever read as a patchwork, never as the real thing.
+      const backdropPhoto = await loadImageDataUri("hero-flatlay.jpg", "image/jpeg");
       const winBack = new ImageResponse(
         (
           <div
