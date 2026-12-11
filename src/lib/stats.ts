@@ -56,11 +56,12 @@ function isSizeLabel(name: string): boolean {
   return SIZE_LABEL_PATTERN.test(name.trim());
 }
 
-// A fountain drink refill or a plain side of toast is too incidental to
+// A fountain drink refill or a side item (every raw POS name for one starts
+// with "SIDE ", e.g. "SIDE Toast", "SIDE Fries") is too incidental to
 // spotlight as someone's "favorite" or list as a Top Item - they still
 // count toward distinctItemsCount, just never rank or get named here.
 function isExcludedFromTopItems(normalizedKey: string): boolean {
-  return normalizedKey.includes("fountain drink") || normalizedKey === "side toast";
+  return normalizedKey.includes("fountain drink") || normalizedKey.startsWith("side ");
 }
 
 // Online orders are logged in ALL CAPS while in-store orders use Title
