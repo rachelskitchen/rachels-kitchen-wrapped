@@ -299,56 +299,25 @@ export async function GET(request: NextRequest) {
           overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", padding: "12px 24px 0" }}>
-          <div
-            style={{
-              display: "flex",
-              fontFamily: "Nunito",
-              fontSize: 11,
-              fontWeight: 900,
-              fontStyle: "italic",
-              letterSpacing: 2,
-              color: TEXT_COLOR,
-              textTransform: "uppercase",
-            }}
-          >
-            Rachel&apos;s Wrapped
-          </div>
-          <div
-            style={{
-              display: "flex",
-              marginTop: 3,
-              fontFamily: "Grandstander",
-              fontSize: 18,
-              fontWeight: 800,
-              fontStyle: "italic",
-              color: TEXT_COLOR,
-            }}
-          >
-            Hey {data.firstName}, here&apos;s your top items
-          </div>
-        </div>
-
-        {/* The hero: the #1 item's own photo, at the same 205x137 size it's
-            shown at on order.rachelskitchen.com, so this reads as "the real
-            photo from the menu" rather than a shrunken thumbnail. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "10px 24px 0" }}>
+        {/* The hero: the #1 item's own photo, bigger than it's shown on
+            order.rachelskitchen.com so it reads as the headline photo. */}
+        <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "20px 24px 0" }}>
           <div
             style={{
               position: "relative",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              width: 205,
-              height: 137,
+              width: 264,
+              height: 176,
               flexShrink: 0,
-              borderRadius: 10,
+              borderRadius: 12,
               overflow: "hidden",
               background: "#ffffff",
             }}
           >
             {hero.image ? (
-              <img src={hero.image} alt="" width={205} height={137} style={{ objectFit: "contain" }} />
+              <img src={hero.image} alt="" width={264} height={176} style={{ objectFit: "contain" }} />
             ) : (
               utensilsIcon("large")
             )}
