@@ -497,7 +497,7 @@ export async function findLapsedMember(memberIdentifier: string): Promise<Lapsed
   return { firstName: member.firstName ? toTitleCase(member.firstName) : null };
 }
 
-export type PageViewOutcome = "wrapped" | "sunset_only" | "lapsed" | "not_found";
+export type PageViewOutcome = "wrapped" | "sunset_only" | "lapsed" | "not_found" | "no_items";
 export type PageViewSource = "member_offer" | "collage_image";
 
 // Fire-and-forget: a logging failure (e.g. a blip talking to the database)
@@ -545,7 +545,11 @@ export type PageViewReport = {
 };
 
 function emptyBreakdown(): SourceBreakdown {
-  return { totalOpens: 0, distinctMembers: 0, counts: { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0 } };
+  return {
+    totalOpens: 0,
+    distinctMembers: 0,
+    counts: { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0, no_items: 0 },
+  };
 }
 
 export async function getPageViewReport(recentLimit = 200): Promise<PageViewReport> {

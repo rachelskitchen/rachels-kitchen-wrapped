@@ -92,118 +92,142 @@ export async function GET(request: NextRequest) {
   const data = member ? await getMemberCollageData(member) : null;
   const items = data?.items ?? [];
 
-  if (!data || items.length === 0) {
+  // Shared by the two "nothing to show a photo of" messages below: a real
+  // visit with every item excluded (e.g. a side-only order) isn't the same
+  // claim as never having visited at all, so each needs its own headline,
+  // but both otherwise reuse the same food-photo-backdrop treatment.
+  async function flatlayMessage(headline: string, subtitle: string) {
+    // No personal photos to draw on, so this uses a broadly appealing photo
+    // instead — food, not a logo, is what should sell someone on coming
+    // back. Pulled straight from the real site's own homepage hero
+    // (rachelskitchen.com): a single real flat lay, several real dishes
+    // shot together as one photo, is the design that site already leans on
+    // for exactly this "come try everything" feeling - stitching separate
+    // individual menu photos together (tried first, both as one photo and
+    // as three side by side) only ever read as a patchwork, never as the
+    // real thing.
+    const backdropPhoto = await loadImageDataUri("hero-flatlay.jpg", "image/jpeg");
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: WIDTH,
+            height: HEIGHT,
+            position: "relative",
+            display: "flex",
+            background: BG,
+            overflow: "hidden",
+          }}
+        >
+          <img
+            src={backdropPhoto}
+            width={WIDTH}
+            height={HEIGHT}
+            style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.85 }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              display: "flex",
+              background: "linear-gradient(180deg, rgba(60,20,12,0.3) 0%, rgba(60,20,12,0.75) 100%)",
+            }}
+          />
+
+          <div
+            style={{
+              position: "absolute",
+              top: 18,
+              left: 22,
+              display: "flex",
+              fontFamily: "Nunito",
+              fontSize: 12,
+              fontWeight: 900,
+              fontStyle: "italic",
+              letterSpacing: 2,
+              color: CREAM,
+              textTransform: "uppercase",
+            }}
+          >
+            Rachel&apos;s Wrapped
+          </div>
+
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "0 40px",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Grandstander",
+                fontSize: 30,
+                fontWeight: 900,
+                fontStyle: "italic",
+                color: CREAM,
+                lineHeight: 1.2,
+              }}
+            >
+              {headline}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                marginTop: 10,
+                fontFamily: "Nunito",
+                fontSize: 20,
+                fontWeight: 900,
+                fontStyle: "italic",
+                color: CREAM,
+              }}
+            >
+              {subtitle}
+            </div>
+          </div>
+        </div>
+      ),
+      { width: WIDTH, height: HEIGHT, fonts }
+    );
+  }
+
+  if (data && items.length === 0) {
+    // A real visit happened (data isn't null), but every item on it got
+    // excluded from Top Items (e.g. a side-only order) - this member wasn't
+    // actually missed, so the win-back "we missed you" message below would
+    // be wrong for them. firstName already comes from their own purchase
+    // row, so there's no need for the roster lookup the win-back case below
+    // uses to get one.
+    const noItems = await flatlayMessage(
+      `We have no items recorded in 2026, ${data.firstName}`,
+      "Check back after your next order!"
+    );
+    if (member && paramName) recordPageView(member, paramName, "no_items", "collage_image");
+    return toCachedJpegResponse(noItems);
+  }
+
+  if (!data) {
     // No purchase data at all. Tell apart a real member who just hasn't
     // ordered in 2026 (show the win-back message) from an unknown/bad link
     // (show the plain logo, same as always) by checking the full roster.
     const lapsedMember = member ? await findLapsedMember(member) : null;
 
     if (lapsedMember) {
-      // No purchase history means no personal photos to draw on, so this
-      // uses a broadly appealing photo instead — food, not a logo, is what
-      // should sell someone on coming back. Pulled straight from the real
-      // site's own homepage hero (rachelskitchen.com): a single real flat
-      // lay, several real dishes shot together as one photo, is the design
-      // that site already leans on for exactly this "come try everything"
-      // feeling - stitching separate individual menu photos together
-      // (tried first, both as one photo and as three side by side) only
-      // ever read as a patchwork, never as the real thing.
-      const backdropPhoto = await loadImageDataUri("hero-flatlay.jpg", "image/jpeg");
-      const winBack = new ImageResponse(
-        (
-          <div
-            style={{
-              width: WIDTH,
-              height: HEIGHT,
-              position: "relative",
-              display: "flex",
-              background: BG,
-              overflow: "hidden",
-            }}
-          >
-            <img
-              src={backdropPhoto}
-              width={WIDTH}
-              height={HEIGHT}
-              style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.85 }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                display: "flex",
-                background: "linear-gradient(180deg, rgba(60,20,12,0.3) 0%, rgba(60,20,12,0.75) 100%)",
-              }}
-            />
-
-            <div
-              style={{
-                position: "absolute",
-                top: 18,
-                left: 22,
-                display: "flex",
-                fontFamily: "Nunito",
-                fontSize: 12,
-                fontWeight: 900,
-                fontStyle: "italic",
-                letterSpacing: 2,
-                color: CREAM,
-                textTransform: "uppercase",
-              }}
-            >
-              Rachel&apos;s Wrapped
-            </div>
-
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "0 40px",
-                textAlign: "center",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  fontFamily: "Grandstander",
-                  fontSize: 30,
-                  fontWeight: 900,
-                  fontStyle: "italic",
-                  color: CREAM,
-                  lineHeight: 1.2,
-                }}
-              >
-                {lapsedMember.firstName
-                  ? `We missed you in 2026, ${lapsedMember.firstName}`
-                  : "We missed you in 2026"}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  marginTop: 10,
-                  fontFamily: "Nunito",
-                  fontSize: 20,
-                  fontWeight: 900,
-                  fontStyle: "italic",
-                  color: CREAM,
-                }}
-              >
-                Looking forward to seeing you in 2027
-              </div>
-            </div>
-          </div>
-        ),
-        { width: WIDTH, height: HEIGHT, fonts }
+      const winBack = await flatlayMessage(
+        lapsedMember.firstName ? `We missed you in 2026, ${lapsedMember.firstName}` : "We missed you in 2026",
+        "Looking forward to seeing you in 2027"
       );
       if (member && paramName) recordPageView(member, paramName, "lapsed", "collage_image");
       return toCachedJpegResponse(winBack);

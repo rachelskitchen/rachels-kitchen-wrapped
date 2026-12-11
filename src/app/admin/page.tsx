@@ -8,6 +8,7 @@ const OUTCOME_LABELS: Record<PageViewOutcome, string> = {
   sunset_only: "Sunset-only",
   lapsed: "Win-back",
   not_found: "Not found",
+  no_items: "No items recorded",
 };
 
 const SOURCE_LABELS: Record<PageViewSource, string> = {
@@ -94,6 +95,7 @@ export default async function AdminPage() {
               <StatTile label="Wrapped" value={breakdown.counts.wrapped} />
               <StatTile label="Sunset-only" value={breakdown.counts.sunset_only} />
               <StatTile label="Win-back (lapsed)" value={breakdown.counts.lapsed} />
+              <StatTile label="No items recorded" value={breakdown.counts.no_items} />
               <StatTile label="Not found" value={breakdown.counts.not_found} />
             </div>
           </div>
