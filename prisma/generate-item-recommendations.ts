@@ -112,10 +112,33 @@ async function main() {
     dishesOf.set(email, new Map(ranked.map(([key, v]) => [key, v.count])));
   }
 
-  const favoriteCounts = new Map<string, number>();
-  for (const fav of favoriteOf.values()) favoriteCounts.set(fav, (favoriteCounts.get(fav) ?? 0) + 1);
+  // Two raw favorites can be the exact same dish under different ticket
+  // text - "Pasta Serves 12-15" vs "Catering Half Pan Pasta," or "Cobb
+  // Salad" vs "Half Cobb Salad" - and counting fans per raw spelling (as
+  // this used to) could leave a dish's fans split across several
+  // under-MIN_FANS groups, even one a member short of the floor despite
+  // having plenty of real fans overall. Grouping by the same photo
+  // findMenuEntry already uses fixes that: every raw spelling of one dish
+  // is counted, and recommended from, together. Grouping on the entry's
+  // `file`, not its `name` - the four pasta entries ("Pasta Serves," "Pan
+  // Pasta," "Pasta Package," "Dinner Pasta") are four different names for
+  // one photo, and by `name` they'd still end up as separate groups. A raw
+  // key with no menu match (an off-menu or seasonal item) falls back to
+  // grouping by itself, same as before.
+  function groupKeyOf(rawKey: string): string {
+    const entry = findMenuEntry(canonicalDisplay.get(rawKey) ?? rawKey);
+    return entry ? entry.file : rawKey;
+  }
 
-  console.log(`Found ${favoriteCounts.size} distinct favorites, computing co-occurrence...`);
+  const groupMembers = new Map<string, string[]>(); // groupKey -> emails
+  const rawKeysOfGroup = new Map<string, Set<string>>(); // groupKey -> raw favorite keys
+  for (const [email, favorite] of favoriteOf) {
+    const groupKey = groupKeyOf(favorite);
+    (groupMembers.get(groupKey) ?? groupMembers.set(groupKey, []).get(groupKey)!).push(email);
+    (rawKeysOfGroup.get(groupKey) ?? rawKeysOfGroup.set(groupKey, new Set()).get(groupKey)!).add(favorite);
+  }
+
+  console.log(`Found ${new Set(favoriteOf.values()).size} distinct favorites (${groupMembers.size} dishes), computing co-occurrence...`);
 
   // A limited-time or discontinued item isn't worth suggesting for next
   // year, and findMenuEntry's fuzzy match against the real current menu
@@ -144,15 +167,14 @@ async function main() {
   }
 
   const result: Record<string, string[]> = {};
-  for (const [favorite, memberCount] of favoriteCounts) {
-    if (memberCount < MIN_FANS) continue;
+  for (const [groupKey, members] of groupMembers) {
+    if (members.length < MIN_FANS) continue;
 
     const coCounts = new Map<string, number>();
-    for (const [email, favoriteKey] of favoriteOf) {
-      if (favoriteKey !== favorite) continue;
+    for (const email of members) {
       const dishes = dishesOf.get(email)!;
       for (const [item, n] of dishes) {
-        if (item === favorite) continue;
+        if (groupKeyOf(item) === groupKey) continue;
         coCounts.set(item, (coCounts.get(item) ?? 0) + n);
       }
     }
@@ -162,7 +184,11 @@ async function main() {
     // to be backups left for a member who already has one or two of the
     // top global picks.
     const top = rankByMenuName(coCounts, 6);
-    if (top.length > 0) result[favorite] = top;
+    if (top.length === 0) continue;
+    // Every raw spelling in this dish's group gets the same list - the
+    // live lookup is keyed by each member's own raw favorite text (see
+    // recommendationsFor in stats.ts), not by this group's clean name.
+    for (const rawKey of rawKeysOfGroup.get(groupKey)!) result[rawKey] = top;
   }
 
   const outPath = path.join(__dirname, "../src/lib/item-recommendations.json");
