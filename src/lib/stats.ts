@@ -22,7 +22,12 @@ const LOCATION_DISPLAY_NAMES: Record<string, string> = {
   "Rachel's Kitchen at Town Square (Online)": "Town Square",
   "Rachel's Kitchen Express on Sunset": "Sunset",
   "Rachel's Kitchen Express on Sunset (Online)": "Sunset",
-  "McCarran International Airport Terminal 1 - D Gates": "The Airport",
+  "McCarran International Airport Terminal 1 - D Gates": "Harry Reid International Airport",
+  // McCarran was renamed Harry Reid International in 2021. Purchases
+  // imported before this rename stored "The Airport" directly as the
+  // location (see prisma/import-xlsx.ts) - normalized here too so those
+  // older rows don't need a database backfill to show the current name.
+  "The Airport": "Harry Reid International Airport",
 };
 
 function displayLocation(raw: string): string {

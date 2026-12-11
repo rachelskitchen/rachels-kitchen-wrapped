@@ -47,11 +47,11 @@ const LOCATION_BY_ID: Record<string, string> = {
   "3f349780-79a7-43e8-8944-ac3c05f19b00": "Town Square",
   "13": "Sunset",
   "c0b6ae29-bd6b-4938-b172-d7dae643c921": "Sunset",
-  "d4b875c3-74f7-41ea-bd65-5752900ca9c9": "The Airport",
+  "d4b875c3-74f7-41ea-bd65-5752900ca9c9": "Harry Reid International Airport",
   // Every other location has a matching online ID; by elimination "10" is
   // the Airport's (it has no UUID-style in-store ID of its own, unlike the
   // other locations, so this can't be cross-checked the same way).
-  "10": "The Airport",
+  "10": "Harry Reid International Airport",
 };
 
 function resolveLocation(id: string): string {
