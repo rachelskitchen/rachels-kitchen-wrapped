@@ -218,7 +218,7 @@ export default async function MemberOfferPage({
                 <p className="mt-1 text-sm text-brand/70">
                   {visitPattern.hasDominantDay
                     ? `Usually stops by on ${visitPattern.favoriteDayOfWeek}s`
-                    : "No single day stands out"}
+                    : "Keeps it spontaneous"}
                 </p>
               </>
             ) : (
