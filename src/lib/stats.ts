@@ -67,11 +67,27 @@ function isSizeLabel(name: string): boolean {
 // dish of its own) is too incidental to spotlight as someone's "favorite"
 // or list as a Top Item - distinctItemsCount excludes them too, so "Dishes
 // tried" never outnumbers what Top Items could actually show a photo of.
+//
+// Curry Chicken Salad/Wrap (any portion - "Half Curry Chicken Salad" too)
+// is excluded for a different reason: asked to keep it out of the wrapped
+// experience entirely, not just out of recommendations. It was never
+// registered with a menu photo, so it already couldn't be suggested as a
+// recommendation (see rankByMenuName in
+// prisma/generate-item-recommendations.ts, which only ever suggests a
+// registered menu item) - but a curry fan still got their own favorite/Top
+// Item placeholder and still had their curry purchases drive real
+// recommendations for *other* dishes. This cuts curry out everywhere that
+// filter reaches: it can no longer be anyone's displayed favorite or Top
+// Item, no longer counts toward "Dishes tried," and - since both this
+// live page and the recommendation generator build their favorite/Top
+// Item lists through this same filter - a curry order can no longer be
+// the favorite a recommendation list gets generated for, either.
 export function isExcludedFromTopItems(normalizedKey: string): boolean {
   return (
     normalizedKey.includes("fountain drink") ||
     normalizedKey.startsWith("side ") ||
-    normalizedKey === "chop my salad"
+    normalizedKey === "chop my salad" ||
+    normalizedKey.includes("curry")
   );
 }
 
