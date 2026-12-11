@@ -65,7 +65,7 @@ function isSizeLabel(name: string): boolean {
 // with "SIDE ", e.g. "SIDE Toast", "SIDE Fries") is too incidental to
 // spotlight as someone's "favorite" or list as a Top Item - they still
 // count toward distinctItemsCount, just never rank or get named here.
-function isExcludedFromTopItems(normalizedKey: string): boolean {
+export function isExcludedFromTopItems(normalizedKey: string): boolean {
   return normalizedKey.includes("fountain drink") || normalizedKey.startsWith("side ");
 }
 

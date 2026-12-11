@@ -18,7 +18,7 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
-import { buildTickets, countItems } from "../src/lib/stats";
+import { buildTickets, countItems, isExcludedFromTopItems } from "../src/lib/stats";
 import { findMenuImage } from "../src/lib/menu-images";
 
 const prisma = new PrismaClient();
@@ -27,10 +27,14 @@ const prisma = new PrismaClient();
 // sample to make a claim from.
 const MIN_FANS = 20;
 
-// countItems() rightly treats a drink as a valid "main item" when a ticket
-// has no other price signal to rank by — but "people who order X also get
-// a drink" isn't an interesting recommendation, so drinks are excluded here
-// specifically, on top of (not instead of) countItems' own logic.
+// A smoothie or juice is a perfectly real favorite - the live page's own
+// "Your #1 this year" allows one, and this lookup is keyed off exactly that
+// value, so filtering drinks out of who counts as a "favorite" here (as an
+// earlier version of this script did) left every smoothie/juice fan with
+// no recommendation at all, silently. What's NOT worth recommending is
+// another drink - "people who order a smoothie also get a smoothie" is
+// uninteresting - so that exclusion is applied below, only to the
+// suggested items, not to who's eligible to be a favorite.
 const DRINK_PATTERN = /smoothie|fountain drink|\blatte\b|\btea\b|coffee|\bsoda\b|juice|lemonade/i;
 function isDrink(name: string): boolean {
   return DRINK_PATTERN.test(name);
@@ -57,7 +61,7 @@ async function main() {
   const canonicalDisplay = new Map<string, string>();
   for (const [email, purchases] of byEmail) {
     const itemCounts = [...countItems(buildTickets(purchases)).entries()].filter(
-      ([, v]) => !isDrink(v.display)
+      ([key]) => !isExcludedFromTopItems(key)
     );
     if (itemCounts.length === 0) continue;
     for (const [key, v] of itemCounts) canonicalDisplay.set(key, v.display);
@@ -91,7 +95,7 @@ async function main() {
     const top = [...coCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([item]) => canonicalDisplay.get(item) ?? item)
-      .filter((display) => findMenuImage(display) !== null)
+      .filter((display) => findMenuImage(display) !== null && !isDrink(display))
       .slice(0, 2);
     if (top.length > 0) result[favorite] = top;
   }
