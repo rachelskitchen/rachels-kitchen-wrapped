@@ -234,11 +234,16 @@ export async function GET(request: NextRequest) {
     return toCachedJpegResponse(placeholder);
   }
 
+  // findMenuImage() can return either a .jpg or a .png path - a data URI
+  // with the wrong declared MIME (most menu images are .jpg, so this used
+  // to be hardcoded) makes Satori's image decoder throw on the handful of
+  // .png ones instead of just rendering them.
+  const mimeForPath = (p: string) => (p.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg");
   const itemsWithDataUris = await Promise.all(
     items.map(async (i) => ({
       name: i.name,
       count: i.count,
-      image: i.image ? await loadImageDataUri(i.image.replace(/^\//, ""), "image/jpeg") : null,
+      image: i.image ? await loadImageDataUri(i.image.replace(/^\//, ""), mimeForPath(i.image)) : null,
     }))
   );
   const [hero, ...runnerUps] = itemsWithDataUris;
