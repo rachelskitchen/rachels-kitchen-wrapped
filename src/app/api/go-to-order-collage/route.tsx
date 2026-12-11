@@ -8,17 +8,16 @@ import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/st
 // Used as a Dynamic Url image source in Como email campaigns. Como fetches
 // this per recipient at send time and expects a real image back, so instead
 // of redirecting to one static photo (see /api/favorite-item-photo), this
-// renders a one-off PNG per member: their top ordered items, each as its
-// own photo (shown exactly as on order.rachelskitchen.com, not cropped to
-// a shape) next to its own name and order count.
+// renders a one-off PNG per member: their #1 item as a hero photo at the
+// same size it's shown at on order.rachelskitchen.com (205x137), with up
+// to 4 runner-ups as smaller photo cards below - each photo shown in full
+// (object-fit: contain), never cropped to a shape.
 const WIDTH = 600;
 const HEIGHT = 350;
-// A name longer than this would wrap or run past the count badge in the
-// fixed-width row — Satori has no CSS text-overflow support, so this is
-// truncated by hand instead of relying on the browser to clip it.
-const MAX_NAME_LENGTH = 30;
-function truncateName(name: string): string {
-  return name.length > MAX_NAME_LENGTH ? `${name.slice(0, MAX_NAME_LENGTH - 1).trimEnd()}…` : name;
+// Satori has no CSS text-overflow support, so long names are truncated by
+// hand instead of relying on the browser to clip them.
+function truncateName(name: string, maxLength: number): string {
+  return name.length > maxLength ? `${name.slice(0, maxLength - 1).trimEnd()}…` : name;
 }
 // The real "12 Days of Rachel's" campaign palette — this image now sits in
 // a plain white card on the member-offer page, so it carries its own full
@@ -242,6 +241,32 @@ export async function GET(request: NextRequest) {
       image: i.image ? await loadImageDataUri(i.image.replace(/^\//, ""), "image/jpeg") : null,
     }))
   );
+  const [hero, ...runnerUps] = itemsWithDataUris;
+
+  // A small "xN" chip in the same bottom-right corner on every photo,
+  // hero or runner-up - one visual language for "how many times."
+  function countBadge(count: number, size: "large" | "small") {
+    return (
+      <div
+        style={{
+          position: "absolute",
+          right: size === "large" ? 8 : 5,
+          bottom: size === "large" ? 8 : 5,
+          display: "flex",
+          background: "rgba(10,10,10,0.55)",
+          color: CREAM,
+          fontFamily: "Nunito",
+          fontWeight: 900,
+          fontStyle: "italic",
+          fontSize: size === "large" ? 14 : 11,
+          padding: size === "large" ? "4px 10px" : "2px 7px",
+          borderRadius: 999,
+        }}
+      >
+        &times;{count}
+      </div>
+    );
+  }
 
   const collageImage = new ImageResponse(
     (
@@ -255,7 +280,7 @@ export async function GET(request: NextRequest) {
           overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", padding: "12px 26px 0" }}>
+        <div style={{ display: "flex", flexDirection: "column", padding: "12px 24px 0" }}>
           <div
             style={{
               display: "flex",
@@ -275,7 +300,7 @@ export async function GET(request: NextRequest) {
               display: "flex",
               marginTop: 3,
               fontFamily: "Grandstander",
-              fontSize: 19,
+              fontSize: 18,
               fontWeight: 800,
               fontStyle: "italic",
               color: CREAM,
@@ -285,70 +310,108 @@ export async function GET(request: NextRequest) {
           </div>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            flex: 1,
-            justifyContent: "center",
-            gap: 4,
-            padding: "4px 26px 8px",
-          }}
-        >
-          {itemsWithDataUris.map((item, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 78,
-                  height: 52,
-                  flexShrink: 0,
-                  borderRadius: 8,
-                  overflow: "hidden",
-                  background: "#ffffff",
-                }}
-              >
-                {/* object-fit: contain, not cover - this shows the whole photo
-                    exactly as it looks on order.rachelskitchen.com, rather than
-                    cropping it to fill a shape. */}
-                {item.image && (
-                  <img src={item.image} alt="" width={78} height={52} style={{ objectFit: "contain" }} />
-                )}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flex: 1,
-                  fontFamily: "Grandstander",
-                  fontSize: 17,
-                  fontWeight: 800,
-                  fontStyle: "italic",
-                  color: CREAM,
-                }}
-              >
-                {truncateName(item.name)}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexShrink: 0,
-                  background: "rgba(10,10,10,0.35)",
-                  color: CREAM,
-                  fontFamily: "Nunito",
-                  fontWeight: 900,
-                  fontStyle: "italic",
-                  fontSize: 13,
-                  padding: "4px 10px",
-                  borderRadius: 999,
-                }}
-              >
-                &times;{item.count}
-              </div>
+        {/* The hero: the #1 item's own photo, at the same 205x137 size it's
+            shown at on order.rachelskitchen.com, so this reads as "the real
+            photo from the menu" rather than a shrunken thumbnail. */}
+        <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "10px 24px 0" }}>
+          <div
+            style={{
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 205,
+              height: 137,
+              flexShrink: 0,
+              borderRadius: 10,
+              overflow: "hidden",
+              background: "#ffffff",
+            }}
+          >
+            {hero.image && (
+              <img src={hero.image} alt="" width={205} height={137} style={{ objectFit: "contain" }} />
+            )}
+            {countBadge(hero.count, "large")}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, gap: 4 }}>
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Nunito",
+                fontSize: 12,
+                fontWeight: 900,
+                fontStyle: "italic",
+                letterSpacing: 1.5,
+                color: "rgba(242,228,216,0.75)",
+                textTransform: "uppercase",
+              }}
+            >
+              Your #1 this year
             </div>
-          ))}
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Grandstander",
+                fontSize: 25,
+                fontWeight: 800,
+                fontStyle: "italic",
+                color: CREAM,
+                lineHeight: 1.15,
+              }}
+            >
+              {truncateName(hero.name, 34)}
+            </div>
+          </div>
         </div>
+
+        {/* The runner-ups: smaller photo cards, same full-photo treatment. */}
+        {runnerUps.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              flex: 1,
+              alignItems: "center",
+              gap: 10,
+              padding: "8px 24px 10px",
+            }}
+          >
+            {runnerUps.map((item, i) => (
+              <div key={i} style={{ display: "flex", flexDirection: "column", width: 120 }}>
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 120,
+                    height: 80,
+                    borderRadius: 8,
+                    overflow: "hidden",
+                    background: "#ffffff",
+                  }}
+                >
+                  {item.image && (
+                    <img src={item.image} alt="" width={120} height={80} style={{ objectFit: "contain" }} />
+                  )}
+                  {countBadge(item.count, "small")}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    marginTop: 4,
+                    fontFamily: "Grandstander",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    fontStyle: "italic",
+                    color: CREAM,
+                  }}
+                >
+                  {truncateName(item.name, 20)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     ),
     { width: WIDTH, height: HEIGHT, fonts }
