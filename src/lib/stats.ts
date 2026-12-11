@@ -96,9 +96,20 @@ export function isExcludedFromPurchases(itemName: string): boolean {
 }
 
 // Online orders are logged in ALL CAPS while in-store orders use Title
-// Case. Same item, different casing — normalize so they count together.
+// Case, and the same drink or sandwich shows up with and without its
+// accents depending on the till ("Acai Berry Smoothie" vs "Açaí Berry
+// Smoothie" vs "AÇAÍ BERRY SMOOTHIE", "Jalapeno" vs "Jalapeño") - confirmed
+// against the real data that every such pair is the same item, never two
+// different ones that happen to share a name. Folding accents to their
+// base letter after lowercasing means all of a dish's spellings land on
+// one key instead of splitting its count across several, one of which
+// could otherwise wrongly look like a second, separate Top Item.
 export function normalizeItemKey(name: string): string {
-  return name.trim().toLowerCase();
+  return name
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "");
 }
 
 // item-recommendations.json is generated once, globally, as "people whose
