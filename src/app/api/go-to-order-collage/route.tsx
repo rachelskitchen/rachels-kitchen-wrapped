@@ -429,7 +429,7 @@ export async function GET(request: NextRequest) {
                     color: TEXT_COLOR,
                   }}
                 >
-                  {truncateName(item.name, 20)}
+                  {truncateName(item.name, 34)}
                 </div>
               </div>
             ))}
