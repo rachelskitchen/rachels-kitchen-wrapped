@@ -63,8 +63,9 @@ function isSizeLabel(name: string): boolean {
 
 // A fountain drink refill or a side item (every raw POS name for one starts
 // with "SIDE ", e.g. "SIDE Toast", "SIDE Fries") is too incidental to
-// spotlight as someone's "favorite" or list as a Top Item - they still
-// count toward distinctItemsCount, just never rank or get named here.
+// spotlight as someone's "favorite" or list as a Top Item - distinctItemsCount
+// excludes them too, so "Dishes tried" never outnumbers what Top Items could
+// actually show a photo of.
 export function isExcludedFromTopItems(normalizedKey: string): boolean {
   return normalizedKey.includes("fountain drink") || normalizedKey.startsWith("side ");
 }
@@ -182,9 +183,14 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   const visitCount = tickets.size;
 
   const itemCounts = countItems(tickets);
-  const distinctItemsCount = itemCounts.size;
-  const topItems = [...itemCounts.entries()]
-    .filter(([key]) => !isExcludedFromTopItems(key))
+  const realDishes = [...itemCounts.entries()].filter(([key]) => !isExcludedFromTopItems(key));
+  // Counting every raw line (sides and fountain-drink refills included)
+  // let "Dishes tried" land higher than the number of dishes Top Items
+  // could ever show - confusing on a small sample, where it's visibly
+  // "3 dishes tried" next to only 2 pictured. Matching Top Items' own
+  // filter keeps the stat and the photos always consistent.
+  const distinctItemsCount = realDishes.length;
+  const topItems = realDishes
     .map(([, v]) => v)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5)
