@@ -243,6 +243,14 @@ export async function GET(request: NextRequest) {
       image: i.image ? await loadImageDataUri(i.image.replace(/^\//, ""), mimeForPath(i.image)) : null,
     }))
   );
+  // A real tie for #1 - not just "close," the exact same count - has no
+  // single rightful winner, and which one `topItems` happens to rank
+  // first depends on DB row order rather than anything meaningful (ticket
+  // rows that tie in date/location/total have no further tiebreak). Rather
+  // than present an arbitrary pick as "Your #1 this year," a tie gets its
+  // own layout below: every tied/runner-up photo shown at one equal size,
+  // centered, under a plain "Top Items" label.
+  const isTiedForTop = items.length > 1 && items[0].count === items[1].count;
   const [hero, ...runnerUps] = itemsWithDataUris;
   const forkSpoonIcon = await loadImageDataUri("fork-spoon-icon.png", "image/png");
 
@@ -289,6 +297,15 @@ export async function GET(request: NextRequest) {
     return <img src={forkSpoonIcon} alt="" width={dim} height={dim} />;
   }
 
+  // Tied layout: one equal-size tile per item, centered as a row, under a
+  // plain "Top Items" label instead of one hero + smaller runner-ups. Tile
+  // size shrinks to fit the panel's width as more items are tied, capped
+  // at the runner-up tile's own size so 2 tied items don't blow up huge.
+  const availableWidth = WIDTH - 24 * 2;
+  const tileGap = 10;
+  const tiedTileWidth = Math.min(120, (availableWidth - tileGap * (items.length - 1)) / items.length);
+  const tiedTileHeight = Math.round(tiedTileWidth / 1.5);
+
   const collageImage = new ImageResponse(
     (
       <div
@@ -301,110 +318,192 @@ export async function GET(request: NextRequest) {
           overflow: "hidden",
         }}
       >
-        {/* The hero: the #1 item's own photo, bigger than it's shown on
-            order.rachelskitchen.com so it reads as the headline photo. */}
-        <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "20px 24px 0" }}>
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 264,
-              height: 176,
-              flexShrink: 0,
-              borderRadius: 12,
-              overflow: "hidden",
-              background: "#ffffff",
-            }}
-          >
-            {hero.image ? (
-              <img src={hero.image} alt="" width={264} height={176} style={{ objectFit: "contain" }} />
-            ) : (
-              utensilsIcon("large")
-            )}
-            {countBadge(hero.count, "large")}
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, gap: 4 }}>
-            <div
-              style={{
-                display: "flex",
-                fontFamily: "Nunito",
-                fontSize: 12,
-                fontWeight: 900,
-                fontStyle: "italic",
-                letterSpacing: 1.5,
-                color: "rgba(190,66,39,0.7)",
-                textTransform: "uppercase",
-              }}
-            >
-              Your #1 this year
+        {isTiedForTop ? (
+          <div style={{ display: "flex", flexDirection: "column", width: WIDTH, height: HEIGHT }}>
+            <div style={{ display: "flex", width: WIDTH, justifyContent: "center", padding: "22px 24px 0" }}>
+              <div
+                style={{
+                  display: "flex",
+                  fontFamily: "Nunito",
+                  fontSize: 13,
+                  fontWeight: 900,
+                  fontStyle: "italic",
+                  letterSpacing: 1.5,
+                  color: TEXT_COLOR,
+                  textTransform: "uppercase",
+                }}
+              >
+                Top Items
+              </div>
             </div>
             <div
               style={{
                 display: "flex",
-                fontFamily: "Grandstander",
-                fontSize: 25,
-                fontWeight: 800,
-                fontStyle: "italic",
-                color: TEXT_COLOR,
-                lineHeight: 1.15,
+                width: WIDTH,
+                flex: 1,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: tileGap,
+                padding: "10px 24px",
               }}
             >
-              {truncateName(hero.name, 34)}
+              {itemsWithDataUris.map((item, i) => (
+                <div
+                  key={i}
+                  style={{ display: "flex", flexDirection: "column", alignItems: "center", width: tiedTileWidth }}
+                >
+                  <div
+                    style={{
+                      position: "relative",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: tiedTileWidth,
+                      height: tiedTileHeight,
+                      borderRadius: 8,
+                      overflow: "hidden",
+                      background: "#ffffff",
+                    }}
+                  >
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt=""
+                        width={tiedTileWidth}
+                        height={tiedTileHeight}
+                        style={{ objectFit: "contain" }}
+                      />
+                    ) : (
+                      utensilsIcon("small")
+                    )}
+                    {countBadge(item.count, "small")}
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      marginTop: 4,
+                      textAlign: "center",
+                      fontFamily: "Grandstander",
+                      fontSize: 12,
+                      fontWeight: 800,
+                      fontStyle: "italic",
+                      color: TEXT_COLOR,
+                    }}
+                  >
+                    {truncateName(item.name, 22)}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-
-        {/* The runner-ups: smaller photo cards, same full-photo treatment. */}
-        {runnerUps.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              flex: 1,
-              alignItems: "center",
-              gap: 10,
-              padding: "8px 24px 10px",
-            }}
-          >
-            {runnerUps.map((item, i) => (
-              <div key={i} style={{ display: "flex", flexDirection: "column", width: 120 }}>
+        ) : (
+          <>
+            {/* The hero: the #1 item's own photo, bigger than it's shown on
+                order.rachelskitchen.com so it reads as the headline photo. */}
+            <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "20px 24px 0" }}>
+              <div
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 264,
+                  height: 176,
+                  flexShrink: 0,
+                  borderRadius: 12,
+                  overflow: "hidden",
+                  background: "#ffffff",
+                }}
+              >
+                {hero.image ? (
+                  <img src={hero.image} alt="" width={264} height={176} style={{ objectFit: "contain" }} />
+                ) : (
+                  utensilsIcon("large")
+                )}
+                {countBadge(hero.count, "large")}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, gap: 4 }}>
                 <div
                   style={{
-                    position: "relative",
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 120,
-                    height: 80,
-                    borderRadius: 8,
-                    overflow: "hidden",
-                    background: "#ffffff",
+                    fontFamily: "Nunito",
+                    fontSize: 12,
+                    fontWeight: 900,
+                    fontStyle: "italic",
+                    letterSpacing: 1.5,
+                    color: "rgba(190,66,39,0.7)",
+                    textTransform: "uppercase",
                   }}
                 >
-                  {item.image ? (
-                    <img src={item.image} alt="" width={120} height={80} style={{ objectFit: "contain" }} />
-                  ) : (
-                    utensilsIcon("small")
-                  )}
-                  {countBadge(item.count, "small")}
+                  Your #1 this year
                 </div>
                 <div
                   style={{
                     display: "flex",
-                    marginTop: 4,
                     fontFamily: "Grandstander",
-                    fontSize: 12,
+                    fontSize: 25,
                     fontWeight: 800,
                     fontStyle: "italic",
                     color: TEXT_COLOR,
+                    lineHeight: 1.15,
                   }}
                 >
-                  {truncateName(item.name, 34)}
+                  {truncateName(hero.name, 34)}
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+
+            {/* The runner-ups: smaller photo cards, same full-photo treatment. */}
+            {runnerUps.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flex: 1,
+                  alignItems: "center",
+                  gap: 10,
+                  padding: "8px 24px 10px",
+                }}
+              >
+                {runnerUps.map((item, i) => (
+                  <div key={i} style={{ display: "flex", flexDirection: "column", width: 120 }}>
+                    <div
+                      style={{
+                        position: "relative",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 120,
+                        height: 80,
+                        borderRadius: 8,
+                        overflow: "hidden",
+                        background: "#ffffff",
+                      }}
+                    >
+                      {item.image ? (
+                        <img src={item.image} alt="" width={120} height={80} style={{ objectFit: "contain" }} />
+                      ) : (
+                        utensilsIcon("small")
+                      )}
+                      {countBadge(item.count, "small")}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        marginTop: 4,
+                        fontFamily: "Grandstander",
+                        fontSize: 12,
+                        fontWeight: 800,
+                        fontStyle: "italic",
+                        color: TEXT_COLOR,
+                      }}
+                    >
+                      {truncateName(item.name, 34)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     ),
