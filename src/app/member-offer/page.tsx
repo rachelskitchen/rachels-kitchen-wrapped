@@ -14,6 +14,13 @@ const TRADITIONAL_VALLEY_LOCATIONS = [
 ];
 const ALL_LOCATIONS = [...TRADITIONAL_VALLEY_LOCATIONS, "Harry Reid International Airport"];
 
+// What a former Sunset regular is pointed to instead: The Star swapped out
+// for Harry Reid International Airport, at the end of the list.
+const SUNSET_SUGGESTED_LOCATIONS = [
+  ...TRADITIONAL_VALLEY_LOCATIONS.filter((location) => location !== "The Star"),
+  "Harry Reid International Airport",
+];
+
 // A thin rule instead of a card edge - the seam between sections is a line,
 // not a box.
 function Divider() {
@@ -241,7 +248,7 @@ export default async function MemberOfferPage({
         <div className="flex flex-col items-center gap-2 text-center">
           <Eyebrow>For Your 2027 Consideration</Eyebrow>
           <p className="font-display text-xl font-extrabold text-brand">Visit one of our Traditional Valley locations</p>
-          <p className="text-sm text-brand/70">{TRADITIONAL_VALLEY_LOCATIONS.join(" · ")}</p>
+          <p className="text-sm text-brand/70">{SUNSET_SUGGESTED_LOCATIONS.join(" · ")}</p>
           <p className="text-sm text-brand/70">We&rsquo;d love to see you at one of these.</p>
         </div>
       ) : (
