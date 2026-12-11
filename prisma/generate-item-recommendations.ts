@@ -92,11 +92,17 @@ async function main() {
     // year, and findMenuImage's fuzzy match against the real current menu
     // (src/lib/menu-images.ts) is already how the rest of the app tells a
     // real menu item from a seasonal one-off — reused here as that check.
+    //
+    // Keeps up to 6, not just the 2 actually shown: the live page filters
+    // out whichever of these a given member already has in their own Top
+    // Items (no point suggesting what they already order), so there need
+    // to be backups left for a member who already has one or two of the
+    // top global picks.
     const top = [...coCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([item]) => canonicalDisplay.get(item) ?? item)
       .filter((display) => findMenuImage(display) !== null && !isDrink(display))
-      .slice(0, 2);
+      .slice(0, 6);
     if (top.length > 0) result[favorite] = top;
   }
 

@@ -76,6 +76,24 @@ function normalizeItemKey(name: string): string {
   return name.trim().toLowerCase();
 }
 
+// item-recommendations.json is generated once, globally, as "people whose
+// favorite is X also order Y and Z" - it knows nothing about any one
+// member's own history, so without this a member can get told to try a
+// dish they already order regularly (e.g. it's sitting right in their own
+// Top Items). Filtering the stored candidates (several are kept per
+// favorite for exactly this) against what this member has actually
+// ordered keeps the suggestion genuinely new to them.
+function recommendationsFor(
+  favoriteName: string,
+  realDishes: [string, { display: string; count: number }][]
+): string[] | null {
+  const candidates = (itemRecommendations as Record<string, string[]>)[normalizeItemKey(favoriteName)];
+  if (!candidates) return null;
+  const alreadyOrdered = new Set(realDishes.map(([key]) => key));
+  const fresh = candidates.filter((name) => !alreadyOrdered.has(normalizeItemKey(name))).slice(0, 2);
+  return fresh.length > 0 ? fresh : null;
+}
+
 function toTitleCase(name: string): string {
   return name
     .toLowerCase()
@@ -221,9 +239,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     // a single real location (ignoring the "Other" catch-all) means they've
     // never branched out, anything more makes them an Explorer.
     locationStyle: locationVisits.size <= 1 ? "One-Location Loyalist" : "Explorer",
-    popularWithFans: topItems[0]
-      ? ((itemRecommendations as Record<string, string[]>)[normalizeItemKey(topItems[0].name)] ?? null)
-      : null,
+    popularWithFans: topItems[0] ? recommendationsFor(topItems[0].name, realDishes) : null,
     lastVisit: purchases[purchases.length - 1].ticketDate,
   };
 }
