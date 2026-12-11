@@ -88,6 +88,32 @@ async function main() {
 
   console.log(`Found ${favoriteCounts.size} distinct favorites, computing co-occurrence...`);
 
+  // A limited-time or discontinued item isn't worth suggesting for next
+  // year, and findMenuEntry's fuzzy match against the real current menu
+  // (src/lib/menu-images.ts) is already how the rest of the app tells a
+  // real menu item from a seasonal one-off — reused here as that check.
+  // It also gives back the menu's own clean name, which matters because
+  // a raw ticket's "Half Cobb Salad" or "EXPRESS CHINESE CHICKEN SALAD"
+  // still fuzzy-matches the real "Cobb Salad" / "Chinese Chicken Salad"
+  // photo - recommending it under its own odd raw name read like a
+  // different, oddly-named dish rather than the familiar one. Grouping
+  // by that clean name also merges raw variants of the same dish (a half
+  // portion and a full one) instead of suggesting both.
+  function rankByMenuName(counts: Map<string, number>, max: number): string[] {
+    const byMenuName = new Map<string, number>();
+    for (const [item, n] of counts) {
+      if (!availableAtOpenLocation.has(item)) continue;
+      const display = canonicalDisplay.get(item) ?? item;
+      const entry = findMenuEntry(display);
+      if (!entry || isDrink(entry.name)) continue;
+      byMenuName.set(entry.name, (byMenuName.get(entry.name) ?? 0) + n);
+    }
+    return [...byMenuName.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([name]) => name)
+      .slice(0, max);
+  }
+
   const result: Record<string, string[]> = {};
   for (const [favorite, memberCount] of favoriteCounts) {
     if (memberCount < MIN_FANS) continue;
@@ -101,37 +127,30 @@ async function main() {
         coCounts.set(item, (coCounts.get(item) ?? 0) + n);
       }
     }
-    // A limited-time or discontinued item isn't worth suggesting for next
-    // year, and findMenuEntry's fuzzy match against the real current menu
-    // (src/lib/menu-images.ts) is already how the rest of the app tells a
-    // real menu item from a seasonal one-off — reused here as that check.
-    // It also gives back the menu's own clean name, which matters because
-    // a raw ticket's "Half Cobb Salad" or "EXPRESS CHINESE CHICKEN SALAD"
-    // still fuzzy-matches the real "Cobb Salad" / "Chinese Chicken Salad"
-    // photo - recommending it under its own odd raw name read like a
-    // different, oddly-named dish rather than the familiar one. Grouping
-    // by that clean name also merges raw variants of the same dish (a
-    // half portion and a full one) instead of suggesting both.
-    //
     // Keeps up to 6, not just the 2 actually shown: the live page filters
     // out whichever of these a given member already has in their own Top
     // Items (no point suggesting what they already order), so there need
     // to be backups left for a member who already has one or two of the
     // top global picks.
-    const byMenuName = new Map<string, number>();
-    for (const [item, n] of coCounts) {
-      if (!availableAtOpenLocation.has(item)) continue;
-      const display = canonicalDisplay.get(item) ?? item;
-      const entry = findMenuEntry(display);
-      if (!entry || isDrink(entry.name)) continue;
-      byMenuName.set(entry.name, (byMenuName.get(entry.name) ?? 0) + n);
-    }
-    const top = [...byMenuName.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([name]) => name)
-      .slice(0, 6);
+    const top = rankByMenuName(coCounts, 6);
     if (top.length > 0) result[favorite] = top;
   }
+
+  // A favorite with too few fans behind it never gets an entry above, which
+  // used to mean no recommendation at all for anyone whose favorite is that
+  // rare (or whose fan-backed picks turn out to already be their own) -
+  // stored under this reserved key (never a real dish's normalized name) as
+  // a fallback: whatever's broadly popular across every member, regardless
+  // of favorite, so there's always something to fall back to. Keeps more
+  // candidates (10) than any per-favorite list since it's the last resort
+  // for potentially many different members' already-ordered dishes.
+  const globalCounts = new Map<string, number>();
+  for (const dishes of dishesOf.values()) {
+    for (const [item, n] of dishes) {
+      globalCounts.set(item, (globalCounts.get(item) ?? 0) + n);
+    }
+  }
+  result["__fallback__"] = rankByMenuName(globalCounts, 10);
 
   const outPath = path.join(__dirname, "../src/lib/item-recommendations.json");
   fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + "\n");
