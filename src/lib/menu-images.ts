@@ -68,6 +68,31 @@ const MENU_IMAGES: { name: string; file: string }[] = [
   { name: "Berry Mania Smoothie", file: "berry-mania-smoothie.jpg" },
   { name: "Incredible Hulk Smoothie", file: "incredible-hulk-smoothie.jpg" },
   { name: "Orange Juice", file: "orange-juice.jpg" },
+  // Pulled from cater.rachelskitchen.com, not rachelskitchen.com/menu/ - the
+  // catering site's own tray/platter photos, one per category (the a-la-carte
+  // side of that menu - fruit, muffins, cookies, dessert bars, a hummus tray,
+  // pan pasta, a plain salad - has no photos of its own there either, so
+  // those stay unmatched rather than get a misleading one). Kept out of
+  // recommendation candidates (see isCatering in
+  // prisma/generate-item-recommendations.ts) - suggesting a catering tray to
+  // try next year makes no sense - but still a real favorite/Top Item photo
+  // for whoever actually orders one.
+  { name: "Breakfast Burritos & Wraps", file: "breakfast-burritos-wraps-catering.jpg" },
+  { name: "Breakfast Wrap Platter", file: "breakfast-burritos-wraps-catering.jpg" },
+  { name: "Traditional Breakfast", file: "traditional-breakfast-catering.jpg" },
+  { name: "Sandwiches & Wraps", file: "sandwiches-wraps-catering.jpg" },
+  // A single bare "Pasta" entry would fuzzy-match ANY unrelated pasta dish
+  // not already registered on its own (e.g. "Kids Penne Pasta" - confirmed
+  // against the real data) and hand it this tray photo too. Four entries
+  // instead, each requiring a second, catering-specific word that's
+  // actually in the real item names (serves, pan, package, or lunch/dinner
+  // together with pasta) - broad enough to catch "Pan Pasta," "Pasta
+  // Serves X," and both catering-package namings, narrow enough that a
+  // plain pasta dish's name never has that second word.
+  { name: "Pasta Serves", file: "pasta-catering.jpg" },
+  { name: "Pan Pasta", file: "pasta-catering.jpg" },
+  { name: "Pasta Package", file: "pasta-catering.jpg" },
+  { name: "Dinner Pasta", file: "pasta-catering.jpg" },
 ];
 
 const STOPWORDS = new Set(["the", "a", "of", "with", "and", "your", "own", "create"]);

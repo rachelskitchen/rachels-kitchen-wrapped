@@ -45,6 +45,27 @@ function isDrink(name: string): boolean {
   return DRINK_PATTERN.test(name);
 }
 
+// Same idea as isDrink, for the catering tray/platter entries in
+// menu-images.ts (findMenuEntry's matched name, never a raw ticket name -
+// see that file) - a real favorite and Top Item photo for whoever orders
+// catering, but "popular with other X fans: Pasta [tray]" reads like a
+// personal suggestion for a dish, not an office order. Named exactly, not
+// pattern-matched, since nothing else registered happens to share these
+// names.
+const CATERING_ENTRY_NAMES = new Set([
+  "Breakfast Burritos & Wraps",
+  "Breakfast Wrap Platter",
+  "Traditional Breakfast",
+  "Sandwiches & Wraps",
+  "Pasta Serves",
+  "Pan Pasta",
+  "Pasta Package",
+  "Dinner Pasta",
+]);
+function isCatering(entryName: string): boolean {
+  return CATERING_ENTRY_NAMES.has(entryName);
+}
+
 async function main() {
   console.log("Loading purchases...");
   const rows = (await prisma.purchase.findMany({ orderBy: { ticketDate: "asc" } })).filter(
@@ -112,7 +133,7 @@ async function main() {
       if (!availableAtOpenLocation.has(item)) continue;
       const display = canonicalDisplay.get(item) ?? item;
       const entry = findMenuEntry(display);
-      if (!entry || isDrink(entry.name)) continue;
+      if (!entry || isDrink(entry.name) || isCatering(entry.name)) continue;
       byMenuName.set(entry.name, (byMenuName.get(entry.name) ?? 0) + n);
     }
     return [...byMenuName.entries()]
