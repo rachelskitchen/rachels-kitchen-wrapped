@@ -300,11 +300,17 @@ export async function GET(request: NextRequest) {
   // Tied layout: one equal-size tile per item, centered as a row, under a
   // plain "Top Items" label instead of one hero + smaller runner-ups. Tile
   // size shrinks to fit the panel's width as more items are tied, capped
-  // at the runner-up tile's own size so 2 tied items don't blow up huge.
+  // well under the hero's own 264px so even a 2-way tie leaves room for
+  // its name - not capped at the small runner-up tile's 120px, which read
+  // as too small/low-res for a layout with no bigger hero photo to anchor it.
   const availableWidth = WIDTH - 24 * 2;
   const tileGap = 10;
-  const tiedTileWidth = Math.min(120, (availableWidth - tileGap * (items.length - 1)) / items.length);
+  const tiedTileWidth = Math.min(190, (availableWidth - tileGap * (items.length - 1)) / items.length);
   const tiedTileHeight = Math.round(tiedTileWidth / 1.5);
+  // Scaled to the tile's own width, on the same ratio the runner-up tiles
+  // already use (120px wide, 34 chars) - a wider tied tile gets more room
+  // for a name before it needs the "…" cutoff.
+  const tiedNameMaxLength = Math.max(20, Math.round(tiedTileWidth / 3.3));
 
   const collageImage = new ImageResponse(
     (
@@ -390,14 +396,14 @@ export async function GET(request: NextRequest) {
                       color: TEXT_COLOR,
                     }}
                   >
-                    {truncateName(item.name, 22)}
+                    {truncateName(item.name, tiedNameMaxLength)}
                   </div>
                 </div>
               ))}
             </div>
           </div>
         ) : (
-          <>
+          <div style={{ display: "flex", flexDirection: "column", width: WIDTH, height: HEIGHT }}>
             {/* The hero: the #1 item's own photo, bigger than it's shown on
                 order.rachelskitchen.com so it reads as the headline photo. */}
             <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "20px 24px 0" }}>
@@ -503,7 +509,7 @@ export async function GET(request: NextRequest) {
                 ))}
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
     ),
