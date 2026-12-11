@@ -112,8 +112,8 @@ export default async function MemberOfferPage({
           </div>
 
           <p className="text-center text-base text-brand/60">
-            Thanks for being a loyal member of our Preferred Guest program. Here&rsquo;s to more wholesome &amp;
-            delicious meals ahead.
+            Thanks for being a member of our Preferred Guest program. Here&rsquo;s to more wholesome &amp; delicious
+            meals ahead.
           </p>
         </main>
       );
@@ -268,8 +268,10 @@ export default async function MemberOfferPage({
       )}
 
       <p className="mt-2 text-center text-base text-brand/60">
-        Thanks for being a loyal member of our Preferred Guest program. Here&rsquo;s to more wholesome &amp; delicious
-        meals ahead.
+        {/* "Loyal" undersells a regular and oversells someone on their first
+        or second visit - 4+ is where that word starts being true. */}
+        Thanks for being a{wrapped.visitCount >= 4 ? " loyal" : ""} member of our Preferred Guest program.
+        Here&rsquo;s to more wholesome &amp; delicious meals ahead.
       </p>
     </main>
   );
