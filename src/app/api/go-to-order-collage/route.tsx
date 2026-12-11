@@ -8,8 +8,9 @@ import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/st
 // Used as a Dynamic Url image source in Como email campaigns. Como fetches
 // this per recipient at send time and expects a real image back, so instead
 // of redirecting to one static photo (see /api/favorite-item-photo), this
-// renders a one-off PNG per member: their top ordered items, each as a
-// small round photo next to its own name and order count.
+// renders a one-off PNG per member: their top ordered items, each as its
+// own photo (shown exactly as on order.rachelskitchen.com, not cropped to
+// a shape) next to its own name and order count.
 const WIDTH = 600;
 const HEIGHT = 350;
 // A name longer than this would wrap or run past the count badge in the
@@ -89,9 +90,7 @@ export async function GET(request: NextRequest) {
   const paramName = memberParam ? "member" : memberkeyParam ? "memberkey" : undefined;
   const fonts = await loadFonts();
 
-  // Capped to 4 rather than the usual top-5 so each photo can be shown
-  // meaningfully bigger within this image's fixed 600x350 canvas.
-  const data = member ? await getMemberCollageData(member, 4) : null;
+  const data = member ? await getMemberCollageData(member) : null;
   const items = data?.items ?? [];
 
   if (!data || items.length === 0) {
@@ -256,12 +255,12 @@ export async function GET(request: NextRequest) {
           overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", padding: "18px 26px 0" }}>
+        <div style={{ display: "flex", flexDirection: "column", padding: "12px 26px 0" }}>
           <div
             style={{
               display: "flex",
               fontFamily: "Nunito",
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: 900,
               fontStyle: "italic",
               letterSpacing: 2,
@@ -274,9 +273,9 @@ export async function GET(request: NextRequest) {
           <div
             style={{
               display: "flex",
-              marginTop: 6,
+              marginTop: 3,
               fontFamily: "Grandstander",
-              fontSize: 22,
+              fontSize: 19,
               fontWeight: 800,
               fontStyle: "italic",
               color: CREAM,
@@ -292,25 +291,30 @@ export async function GET(request: NextRequest) {
             flexDirection: "column",
             flex: 1,
             justifyContent: "center",
-            gap: 6,
-            padding: "8px 26px 10px",
+            gap: 4,
+            padding: "4px 26px 8px",
           }}
         >
           {itemsWithDataUris.map((item, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div
                 style={{
                   display: "flex",
-                  width: 62,
-                  height: 62,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 78,
+                  height: 52,
                   flexShrink: 0,
-                  borderRadius: 999,
+                  borderRadius: 8,
                   overflow: "hidden",
-                  background: "rgba(255,255,255,0.14)",
+                  background: "#ffffff",
                 }}
               >
+                {/* object-fit: contain, not cover - this shows the whole photo
+                    exactly as it looks on order.rachelskitchen.com, rather than
+                    cropping it to fill a shape. */}
                 {item.image && (
-                  <img src={item.image} alt="" width={62} height={62} style={{ objectFit: "cover" }} />
+                  <img src={item.image} alt="" width={78} height={52} style={{ objectFit: "contain" }} />
                 )}
               </div>
               <div
@@ -318,7 +322,7 @@ export async function GET(request: NextRequest) {
                   display: "flex",
                   flex: 1,
                   fontFamily: "Grandstander",
-                  fontSize: 19,
+                  fontSize: 17,
                   fontWeight: 800,
                   fontStyle: "italic",
                   color: CREAM,
