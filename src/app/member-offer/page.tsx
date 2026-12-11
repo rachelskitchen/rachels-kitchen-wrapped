@@ -238,11 +238,9 @@ export default async function MemberOfferPage({
       {isSunsetOnly ? (
         <div className="flex flex-col items-center gap-2 text-center">
           <Eyebrow>For Your 2027 Consideration</Eyebrow>
-          <p className="font-display text-xl font-extrabold text-brand">Visit one of our 6 Traditional Valley locations</p>
+          <p className="font-display text-xl font-extrabold text-brand">Visit one of our Traditional Valley locations</p>
           <p className="text-sm text-brand/70">{TRADITIONAL_VALLEY_LOCATIONS.join(" · ")}</p>
-          <p className="text-sm text-brand/70">
-            Our Sunset location has closed &mdash; we&rsquo;d love to see you at another one.
-          </p>
+          <p className="text-sm text-brand/70">We&rsquo;d love to see you at one of these.</p>
         </div>
       ) : (
         wrapped.popularWithFans && (
