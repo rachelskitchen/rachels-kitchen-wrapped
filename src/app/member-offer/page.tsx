@@ -194,7 +194,7 @@ export default async function MemberOfferPage({
           <p className="font-display text-2xl font-extrabold text-brand">{wrapped.favoriteLocation}</p>
           {wrapped.locationsVisited > 1 && (
             <p className="mt-1 text-sm text-brand/70">
-              {wrapped.locationStyle}, {wrapped.locationsVisited} locations and counting
+              You&rsquo;re an {wrapped.locationStyle} &mdash; {wrapped.locationsVisited} locations and counting
             </p>
           )}
         </div>
