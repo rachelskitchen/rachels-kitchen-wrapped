@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { findMenuImage } from "./menu-images";
+import { findMenuEntry, findMenuImage } from "./menu-images";
 import itemRecommendations from "./item-recommendations.json";
 
 const prisma = new PrismaClient();
@@ -80,7 +80,12 @@ export function isExcludedFromTopItems(normalizedKey: string): boolean {
 // up front, before tickets are even built, so it disappears from every
 // count and list that follows rather than needing its own exclusion at
 // each one.
-const ALCOHOL_PATTERN = /\b(lager|ale|stout|pinot|cabernet|sauvignon|chardonnay|champagne|mimosa)\b/i;
+//
+// Matches "pale ale" as a phrase, not a bare "ale" - every real ale item is
+// "Pale Ale" or "Sierra Nevada Pale Ale," and a bare \bale\b would also
+// catch an unrelated, non-alcoholic drink whose name happens to end in the
+// word "ale," such as a future "Ginger Ale."
+const ALCOHOL_PATTERN = /\b(lager|pale ale|stout|pinot|cabernet|sauvignon|chardonnay|champagne|mimosa)\b/i;
 export function isExcludedFromPurchases(itemName: string): boolean {
   return /gift card/i.test(itemName) || ALCOHOL_PATTERN.test(itemName);
 }
@@ -111,7 +116,16 @@ function recommendationsFor(
 ): string[] | null {
   const candidates = (itemRecommendations as Record<string, string[]>)[normalizeItemKey(favoriteName)];
   if (!candidates) return null;
-  const alreadyOrdered = new Set(realDishes.map(([key]) => key));
+  // A raw ticket key like "half cobb salad" never equals the clean "Cobb
+  // Salad" a candidate is named after, so matching only on the raw key let
+  // a member already eating the half portion get told to try the dish
+  // they already have (sometimes their own favorite, restated) - also
+  // resolving each of their own real dishes to its own clean menu name
+  // (the same resolution a candidate's name already went through when the
+  // list was generated) closes that gap.
+  const alreadyOrdered = new Set(
+    realDishes.flatMap(([key, v]) => [key, normalizeItemKey(findMenuEntry(v.display)?.name ?? v.display)])
+  );
   const fresh = candidates.filter((name) => !alreadyOrdered.has(normalizeItemKey(name))).slice(0, 2);
   return fresh.length > 0 ? fresh : null;
 }
