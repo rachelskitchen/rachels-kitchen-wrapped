@@ -268,8 +268,6 @@ function localHourAndDay(date: Date, location: string | null): { hour: number; d
   };
 }
 
-const WEEKEND_DAYS = new Set(["Friday", "Saturday", "Sunday"]);
-
 export type MemberVisitPattern = {
   visitorType: string;
   favoriteDayOfWeek: string;
@@ -279,7 +277,6 @@ export type MemberVisitPattern = {
   // nothing actually favors it, so the page needs this to know not to
   // call it their "usual" day.
   hasDominantDay: boolean;
-  dayStyle: string;
   // How many timing visits this is based on — over half of members in the
   // timing export have just 1 or 2, where calling anything "usual" or
   // "regular" overclaims, so the page needs this to phrase accordingly.
@@ -301,13 +298,11 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
 
   const hourCounts = new Map<string, number>();
   const dayCounts = new Map<string, number>();
-  let weekendVisits = 0;
   for (const { visitTime, location } of visits) {
     const { hour, day } = localHourAndDay(visitTime, location);
     const bucket = HOUR_BUCKET_LABELS[hour];
     hourCounts.set(bucket, (hourCounts.get(bucket) ?? 0) + 1);
     dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
-    if (WEEKEND_DAYS.has(day)) weekendVisits += 1;
   }
 
   const topBy = (counts: Map<string, number>) =>
@@ -325,7 +320,6 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
     visitorType,
     favoriteDayOfWeek,
     hasDominantDay: tiedForTopDay === 1,
-    dayStyle: weekendVisits / visits.length >= 0.5 ? "Weekend Regular" : "Weekday Regular",
     sampleSize: visits.length,
   };
 }

@@ -209,11 +209,9 @@ export default async function MemberOfferPage({
               <>
                 <p className="font-display text-2xl font-extrabold text-brand">{visitPattern.visitorType}</p>
                 <p className="mt-1 text-sm text-brand/70">
-                  {visitPattern.hasDominantDay ? (
-                    <>Usually stops by on {visitPattern.favoriteDayOfWeek}s &middot; {visitPattern.dayStyle}</>
-                  ) : (
-                    <>No single day stands out &middot; {visitPattern.dayStyle}</>
-                  )}
+                  {visitPattern.hasDominantDay
+                    ? `Usually stops by on ${visitPattern.favoriteDayOfWeek}s`
+                    : "No single day stands out"}
                 </p>
               </>
             ) : (
