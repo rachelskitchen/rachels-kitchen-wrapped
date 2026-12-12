@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
+import { existsSync } from "fs";
 import path from "path";
 import sharp from "sharp";
 import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/stats";
@@ -679,7 +680,27 @@ export async function GET(request: NextRequest) {
   // glove directly, same footprint as the card below (already tuned to
   // the fur and fingertips), with no white box or text around it.
   if (isSingleItem) {
-    const itemPhoto = hero.image ?? forkSpoonIcon;
+    // A plain menu photo is a tile - its own plate and backdrop, same as
+    // every other photo in the regular card - which looks like a sticker
+    // pasted over the glove. Swapped for a pre-cut version (background and
+    // plate removed, see prisma/_make-cutouts.ts) so it's just the food and
+    // its own shadow resting in the hand, the same spot the card's bottom-
+    // right-anchored box used - falls back to the plain photo (or the
+    // icon) for any item that hasn't been cut out yet (run
+    // prisma/make-menu-cutouts.ts after adding a new menu photo).
+    const rawImagePath = items[0]?.image;
+    const cutoutRelPath = rawImagePath
+      ? rawImagePath.replace("/menu-images/", "/menu-images-cutout/").replace(/\.jpg$/i, ".png")
+      : null;
+    const itemPhoto =
+      cutoutRelPath && existsSync(path.join(process.cwd(), "public", cutoutRelPath))
+        ? await loadImageDataUri(cutoutRelPath.replace(/^\//, ""), "image/png")
+        : (hero.image ?? forkSpoonIcon);
+    // Shrunk down from the card's own box (same left/right/bottom, so it
+    // still touches the fur and the fingertips) to leave room above it for
+    // the "Your #1" caption, between the backdrop's own baked-in headline
+    // (ends ~y=607) and the photo.
+    const singleItemPhotoBox = { ...HOLIDAY_CARD, top: 705, height: HOLIDAY_CARD.height - (705 - HOLIDAY_CARD.top) };
     const holidayImage = new ImageResponse(
       (
         <div style={{ display: "flex", width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT, position: "relative" }}>
@@ -689,20 +710,61 @@ export async function GET(request: NextRequest) {
             height={HOLIDAY_HEIGHT}
             style={{ position: "absolute", top: 0, left: 0 }}
           />
-          <img
-            src={itemPhoto}
-            width={HOLIDAY_CARD.width}
-            height={HOLIDAY_CARD.height}
+          <div
             style={{
               position: "absolute",
-              left: HOLIDAY_CARD.left,
-              top: HOLIDAY_CARD.top,
+              top: 620,
+              left: 0,
+              width: HOLIDAY_WIDTH,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Nunito",
+                fontSize: 22,
+                fontWeight: 900,
+                fontStyle: "italic",
+                letterSpacing: 2,
+                color: "#e8572f",
+                textTransform: "uppercase",
+              }}
+            >
+              Your #1
+            </div>
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Grandstander",
+                fontSize: 36,
+                fontWeight: 800,
+                fontStyle: "italic",
+                color: "#f5ecd9",
+                textAlign: "center",
+                padding: "0 60px",
+              }}
+            >
+              {truncateName(hero.name, 34)}
+            </div>
+          </div>
+          <img
+            src={itemPhoto}
+            width={singleItemPhotoBox.width}
+            height={singleItemPhotoBox.height}
+            style={{
+              position: "absolute",
+              left: singleItemPhotoBox.left,
+              top: singleItemPhotoBox.top,
               objectFit: "contain",
             }}
           />
         </div>
       ),
-      { width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT }
+      { width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT, fonts }
     );
     return toCachedJpegResponse(holidayImage);
   }
