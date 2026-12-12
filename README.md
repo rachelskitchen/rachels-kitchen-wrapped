@@ -69,7 +69,11 @@ Url" field, which Como fetches at send time. Two endpoints serve that:
   the wording always matches whichever photo is biggest. Built with
   `next/og`'s `ImageResponse`; photos and fonts are read straight off disk
   and inlined, since `ImageResponse` can't fetch image URLs back from its own
-  host (Next's SSRF guard blocks that).
+  host (Next's SSRF guard blocks that). This same image is also embedded
+  directly on the member-offer page itself (as "Your top items"), so add
+  `&holiday=1` to get the seasonal backdrop version (a gloved hand holding
+  the card against a curtain) — leave it off for the page's own embed, or
+  it'll show there too.
 
 Both fall back to the logo when the member isn't found.
 
