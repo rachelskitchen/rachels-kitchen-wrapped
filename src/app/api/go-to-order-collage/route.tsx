@@ -29,7 +29,7 @@ const HOLIDAY_HEIGHT = 1338;
 // (already part of the photo) ends around y=605, leaving this as the
 // available window. Width/height keep the card's own 600x350 ratio exactly
 // (540/315 = 600/350) so it drops in with no stretching.
-const HOLIDAY_CARD = { left: 317, top: 640, width: 540, height: 315 };
+const HOLIDAY_CARD = { left: 500, top: 670, width: 540, height: 315 };
 // Satori has no CSS text-overflow support, so long names are truncated by
 // hand instead of relying on the browser to clip them.
 function truncateName(name: string, maxLength: number): string {
