@@ -373,15 +373,41 @@ export async function GET(request: NextRequest) {
     return <img src={forkSpoonIcon} alt="" width={dim} height={dim} />;
   }
 
-  // Tied layout: one equal-size tile per item, centered as a row, under a
-  // plain "Top Items" label instead of one hero + smaller runner-ups. Tile
-  // size shrinks to fit the panel's width as more items are tied, capped
-  // well under the hero's own 264px so even a 2-way tie leaves room for
-  // its name - not capped at the small runner-up tile's 120px, which read
-  // as too small/low-res for a layout with no bigger hero photo to anchor it.
-  const availableWidth = WIDTH - 24 * 2;
-  const tileGap = 10;
-  const tiedTileWidth = Math.min(190, (availableWidth - tileGap * (items.length - 1)) / items.length);
+  // Tied layout: one equal-size tile per item, under a plain "Top Items"
+  // label instead of one hero + smaller runner-ups. Wrapped at 3 per row
+  // (so 5 items make a 3-then-2 grid, 2 items stay a single centered row)
+  // rather than squeezing every tied item into one row, which is what
+  // forced tiles down to a blurry ~100px for a 5-way tie - the balanced
+  // split below lets tiles grow to fill both the available width and the
+  // available height, maximizing them instead of shrinking only width-wise.
+  function splitIntoRows<T>(arr: T[], maxPerRow: number): T[][] {
+    const numRows = Math.ceil(arr.length / maxPerRow);
+    const base = Math.floor(arr.length / numRows);
+    const extra = arr.length % numRows;
+    const rows: T[][] = [];
+    let idx = 0;
+    for (let r = 0; r < numRows; r++) {
+      const count = base + (r < extra ? 1 : 0);
+      rows.push(arr.slice(idx, idx + count));
+      idx += count;
+    }
+    return rows;
+  }
+  const tiedRows = splitIntoRows(itemsWithDataUris, 3);
+  const tiedAvailableWidth = WIDTH - 24 * 2;
+  const tiedTileGap = 14;
+  const tiedRowGap = 10;
+  const tiedLabelAreaHeight = 50;
+  const tiedNameAreaHeight = 26;
+  const maxItemsInARow = Math.max(...tiedRows.map((r) => r.length));
+  const tiedGridHeight = HEIGHT - tiedLabelAreaHeight - 16;
+  const tileWidthFromWidth = (tiedAvailableWidth - tiedTileGap * (maxItemsInARow - 1)) / maxItemsInARow;
+  const tileHeightFromHeight =
+    (tiedGridHeight - tiedRowGap * (tiedRows.length - 1) - tiedRows.length * tiedNameAreaHeight) / tiedRows.length;
+  // Tiles keep the same 1.5 (width:height) ratio the old single-row layout
+  // used, so whichever axis is tighter (width, for a short wide tie;
+  // height, once rows stack up) decides the final size.
+  const tiedTileWidth = Math.min(tileWidthFromWidth, tileHeightFromHeight * 1.5);
   const tiedTileHeight = Math.round(tiedTileWidth / 1.5);
   // Scaled to the tile's own width, on the same ratio the runner-up tiles
   // already use (120px wide, 34 chars) - a wider tied tile gets more room
@@ -410,12 +436,12 @@ export async function GET(request: NextRequest) {
       >
         {isTiedForTop ? (
           <div style={{ display: "flex", flexDirection: "column", width: WIDTH, height: HEIGHT }}>
-            <div style={{ display: "flex", width: WIDTH, justifyContent: "center", padding: "22px 24px 0" }}>
+            <div style={{ display: "flex", width: WIDTH, justifyContent: "center", padding: "16px 24px 0" }}>
               <div
                 style={{
                   display: "flex",
                   fontFamily: "Nunito",
-                  fontSize: 13,
+                  fontSize: 20,
                   fontWeight: 900,
                   fontStyle: "italic",
                   letterSpacing: 1.5,
@@ -429,59 +455,64 @@ export async function GET(request: NextRequest) {
             <div
               style={{
                 display: "flex",
+                flexDirection: "column",
                 width: WIDTH,
                 flex: 1,
                 alignItems: "center",
                 justifyContent: "center",
-                gap: tileGap,
-                padding: "10px 24px",
+                gap: tiedRowGap,
+                padding: "6px 24px",
               }}
             >
-              {itemsWithDataUris.map((item, i) => (
-                <div
-                  key={i}
-                  style={{ display: "flex", flexDirection: "column", alignItems: "center", width: tiedTileWidth }}
-                >
-                  <div
-                    style={{
-                      position: "relative",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      width: tiedTileWidth,
-                      height: tiedTileHeight,
-                      borderRadius: 8,
-                      overflow: "hidden",
-                      background: "#ffffff",
-                    }}
-                  >
-                    {item.image ? (
-                      <img
-                        src={item.image}
-                        alt=""
-                        width={tiedTileWidth}
-                        height={tiedTileHeight}
-                        style={{ objectFit: "contain" }}
-                      />
-                    ) : (
-                      utensilsIcon("small")
-                    )}
-                    {countBadge(item.count, "small")}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      marginTop: 4,
-                      textAlign: "center",
-                      fontFamily: "Grandstander",
-                      fontSize: 12,
-                      fontWeight: 800,
-                      fontStyle: "italic",
-                      color: TEXT_COLOR,
-                    }}
-                  >
-                    {truncateName(item.name, tiedNameMaxLength)}
-                  </div>
+              {tiedRows.map((row, r) => (
+                <div key={r} style={{ display: "flex", justifyContent: "center", gap: tiedTileGap }}>
+                  {row.map((item, i) => (
+                    <div
+                      key={i}
+                      style={{ display: "flex", flexDirection: "column", alignItems: "center", width: tiedTileWidth }}
+                    >
+                      <div
+                        style={{
+                          position: "relative",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          width: tiedTileWidth,
+                          height: tiedTileHeight,
+                          borderRadius: 8,
+                          overflow: "hidden",
+                          background: "#ffffff",
+                        }}
+                      >
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt=""
+                            width={tiedTileWidth}
+                            height={tiedTileHeight}
+                            style={{ objectFit: "contain" }}
+                          />
+                        ) : (
+                          utensilsIcon("small")
+                        )}
+                        {countBadge(item.count, "small")}
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          marginTop: 4,
+                          textAlign: "center",
+                          fontFamily: "Grandstander",
+                          fontSize: 12,
+                          fontWeight: 800,
+                          fontStyle: "italic",
+                          color: TEXT_COLOR,
+                        }}
+                      >
+                        {truncateName(item.name, tiedNameMaxLength)}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
