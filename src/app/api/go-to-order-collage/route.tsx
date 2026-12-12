@@ -680,27 +680,54 @@ export async function GET(request: NextRequest) {
   // glove directly, same footprint as the card below (already tuned to
   // the fur and fingertips), with no white box or text around it.
   if (isSingleItem) {
-    // A plain menu photo is a tile - its own plate and backdrop, same as
+    // On rachelskitchen.com/menu a wrap or sandwich's photo is the whole
+    // plated shot, not a cutout - matches what Kent asked to see for these
+    // two categories after comparing against the real site. Other
+    // categories (salads, bowls, smoothies, etc.) keep the cutout: a
+    // plain menu photo is a tile - its own plate and backdrop, same as
     // every other photo in the regular card - which looks like a sticker
-    // pasted over the glove. Swapped for a pre-cut version (background and
-    // plate removed, see prisma/_make-cutouts.ts) so it's just the food and
-    // its own shadow resting in the hand, the same spot the card's bottom-
-    // right-anchored box used - falls back to the plain photo (or the
-    // icon) for any item that hasn't been cut out yet (run
-    // prisma/make-menu-cutouts.ts after adding a new menu photo).
+    // pasted over the glove without it. The cutout (background and plate
+    // removed) comes from prisma/make-menu-cutouts.ts - falls back to the
+    // plain photo (or the icon) for any item that hasn't been cut out yet.
+    const usesFullPlate = /wrap|sandwich/i.test(hero.name);
     const rawImagePath = items[0]?.image;
     const cutoutRelPath = rawImagePath
       ? rawImagePath.replace("/menu-images/", "/menu-images-cutout/").replace(/\.jpg$/i, ".png")
       : null;
-    const itemPhoto =
-      cutoutRelPath && existsSync(path.join(process.cwd(), "public", cutoutRelPath))
-        ? await loadImageDataUri(cutoutRelPath.replace(/^\//, ""), "image/png")
-        : (hero.image ?? forkSpoonIcon);
-    // Shrunk down from the card's own box (same left/right/bottom, so it
-    // still touches the fur and the fingertips) to leave room above it for
-    // the "Your #1" caption, between the backdrop's own baked-in headline
-    // (ends ~y=607) and the photo.
-    const singleItemPhotoBox = { ...HOLIDAY_CARD, top: 705, height: HOLIDAY_CARD.height - (705 - HOLIDAY_CARD.top) };
+    const cutoutAbsPath = cutoutRelPath ? path.join(process.cwd(), "public", cutoutRelPath) : null;
+    const chosenRelPath =
+      !usesFullPlate && cutoutAbsPath && existsSync(cutoutAbsPath) ? cutoutRelPath! : rawImagePath;
+
+    const footprint = { ...HOLIDAY_CARD, top: 705, height: HOLIDAY_CARD.height - (705 - HOLIDAY_CARD.top) };
+    let itemPhoto: string;
+    let photoBox: { left: number; top: number; width: number; height: number };
+    if (chosenRelPath) {
+      const absPath = path.join(process.cwd(), "public", chosenRelPath.replace(/^\//, ""));
+      const { width: naturalW, height: naturalH } = await sharp(absPath).metadata();
+      // object-fit: contain centers the image in its box on BOTH axes, so
+      // a photo shorter than the box (every one of these is, once scaled
+      // to the footprint's width) floats in the middle with empty space
+      // below it - which read as hovering above the palm instead of
+      // resting on it. Sizing by hand instead and anchoring the bottom to
+      // the footprint's own bottom (985, the same spot the card's bottom
+      // edge sits) puts the photo's actual bottom edge on the palm no
+      // matter its aspect ratio.
+      const scale = Math.min(footprint.width / naturalW!, footprint.height / naturalH!);
+      const renderedW = Math.round(naturalW! * scale);
+      const renderedH = Math.round(naturalH! * scale);
+      const centerX = footprint.left + footprint.width / 2;
+      photoBox = {
+        left: Math.round(centerX - renderedW / 2),
+        top: footprint.top + footprint.height - renderedH,
+        width: renderedW,
+        height: renderedH,
+      };
+      itemPhoto = await loadImageDataUri(chosenRelPath.replace(/^\//, ""), mimeForPath(chosenRelPath));
+    } else {
+      itemPhoto = forkSpoonIcon;
+      photoBox = { left: footprint.left + footprint.width / 2 - 70, top: footprint.top + footprint.height - 70, width: 70, height: 70 };
+    }
+    const singleItemPhotoBox = photoBox;
     const holidayImage = new ImageResponse(
       (
         <div style={{ display: "flex", width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT, position: "relative" }}>
@@ -759,7 +786,11 @@ export async function GET(request: NextRequest) {
               position: "absolute",
               left: singleItemPhotoBox.left,
               top: singleItemPhotoBox.top,
-              objectFit: "contain",
+              // A cutout is already just the food's own shape - rounding
+              // its corners would round the food. The full-plate version
+              // is still a rectangular photo, so it gets the same rounded
+              // tile treatment the regular card's own photos use.
+              borderRadius: usesFullPlate ? 12 : 0,
             }}
           />
         </div>
