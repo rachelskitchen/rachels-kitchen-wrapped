@@ -105,6 +105,19 @@ async function toCachedJpegResponse(imageResponse: ImageResponse) {
   });
 }
 
+// For a response that's a public/ file as-is, with no per-request Satori
+// render - same cache header as toCachedJpegResponse, since Como still
+// hits this once per recipient per send either way.
+async function toCachedFileResponse(publicRelativePath: string) {
+  const buf = await readFile(path.join(process.cwd(), "public", publicRelativePath));
+  return new Response(new Uint8Array(buf), {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+    },
+  });
+}
+
 export async function GET(request: NextRequest) {
   // Como sends a member's ID under different param names depending on which
   // of its own features built the link — "member" (Como Member ID) or
@@ -258,11 +271,17 @@ export async function GET(request: NextRequest) {
     const lapsedMember = member ? await findLapsedMember(member) : null;
 
     if (lapsedMember) {
+      if (member && paramName) recordPageView(member, paramName, "lapsed", "collage_image");
+      // The holiday send doesn't personalize this one - it's the same
+      // "come back and see us" ask for every lapsed member, not a per-member
+      // render, so it's served as-is rather than composited like the
+      // success-case card is. Plain (non-holiday) requests, including the
+      // member-offer page's own embed, keep the existing named win-back.
+      if (holiday) return toCachedFileResponse("holiday-winback-static.jpg");
       const winBack = await flatlayMessage(
         lapsedMember.firstName ? `We missed you in 2026, ${lapsedMember.firstName}` : "We missed you in 2026",
         "Looking forward to seeing you in 2027"
       );
-      if (member && paramName) recordPageView(member, paramName, "lapsed", "collage_image");
       return toCachedJpegResponse(winBack);
     }
 
