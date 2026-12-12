@@ -113,6 +113,13 @@ export async function GET(request: NextRequest) {
   const memberkeyParam = request.nextUrl.searchParams.get("memberkey")?.trim();
   const member = memberParam || memberkeyParam;
   const paramName = memberParam ? "member" : memberkeyParam ? "memberkey" : undefined;
+  // This same route also renders the "Your top items" image directly on
+  // the member-offer page itself (src/app/member-offer/page.tsx), not just
+  // Como's Dynamic Url email image - so the holiday backdrop has to be
+  // opt-in, or the page picks it up too. Como's campaign should add
+  // &holiday=1 to the url it already uses; the page's own embed is left
+  // exactly as it was, with no query change needed there.
+  const holiday = request.nextUrl.searchParams.get("holiday") === "1";
   const fonts = await loadFonts();
 
   const data = member ? await getMemberCollageData(member) : null;
@@ -642,6 +649,8 @@ export async function GET(request: NextRequest) {
   );
 
   if (member && paramName) recordPageView(member, paramName, "wrapped", "collage_image");
+
+  if (!holiday) return toCachedJpegResponse(collageImage);
 
   const [holidayBackdrop, cardDataUri] = await Promise.all([
     loadImageDataUri("holiday-collage-backdrop.jpg", "image/jpeg"),
