@@ -14,6 +14,22 @@ import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/st
 // (object-fit: contain), never cropped to a shape.
 const WIDTH = 600;
 const HEIGHT = 350;
+// The holiday send wraps the same member card in a seasonal backdrop photo
+// (a gloved hand presenting it against a curtain, with the campaign's own
+// headline already baked into the photo) instead of shipping it bare. Size
+// matches the backdrop photo itself - a tall poster, not the small strip
+// the plain card renders at - so this is composited as a second pass over
+// the already-rendered card rather than a layout this file's own JSX draws
+// from scratch.
+const HOLIDAY_WIDTH = 1175;
+const HOLIDAY_HEIGHT = 1338;
+// Where the card sits on that backdrop - found by eye against the actual
+// photo (prisma/_blank-grid.png, generated once while sizing this): the
+// open palm's flat resting area starts around y=950, and "YEAR IN FOOD"
+// (already part of the photo) ends around y=605, leaving this as the
+// available window. Width/height keep the card's own 600x350 ratio exactly
+// (540/315 = 600/350) so it drops in with no stretching.
+const HOLIDAY_CARD = { left: 317, top: 640, width: 540, height: 315 };
 // Satori has no CSS text-overflow support, so long names are truncated by
 // hand instead of relying on the browser to clip them.
 function truncateName(name: string, maxLength: number): string {
@@ -57,6 +73,16 @@ async function loadImageDataUri(publicRelativePath: string, mime: string): Promi
   const uri = `data:${mime};base64,${buf.toString("base64")}`;
   imageDataUriCache.set(publicRelativePath, uri);
   return uri;
+}
+
+// For the holiday backdrop: the member's own card is rendered exactly as
+// it always is, as its own ImageResponse, then re-embedded as a plain
+// <img> in a second Satori pass over the backdrop photo. Needs a data URI
+// (same reason as loadImageDataUri above - Satori can't fetch its own
+// host's URLs), not the finished JPEG bytes a browser would be sent.
+async function imageResponseToPngDataUri(imageResponse: ImageResponse): Promise<string> {
+  const pngBuffer = Buffer.from(await imageResponse.arrayBuffer());
+  return `data:image/png;base64,${pngBuffer.toString("base64")}`;
 }
 
 // ImageResponse only ever outputs PNG, which is a poor fit for a canvas
@@ -616,5 +642,29 @@ export async function GET(request: NextRequest) {
   );
 
   if (member && paramName) recordPageView(member, paramName, "wrapped", "collage_image");
-  return toCachedJpegResponse(collageImage);
+
+  const [holidayBackdrop, cardDataUri] = await Promise.all([
+    loadImageDataUri("holiday-collage-backdrop.jpg", "image/jpeg"),
+    imageResponseToPngDataUri(collageImage),
+  ]);
+  const holidayImage = new ImageResponse(
+    (
+      <div style={{ display: "flex", width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT, position: "relative" }}>
+        <img
+          src={holidayBackdrop}
+          width={HOLIDAY_WIDTH}
+          height={HOLIDAY_HEIGHT}
+          style={{ position: "absolute", top: 0, left: 0 }}
+        />
+        <img
+          src={cardDataUri}
+          width={HOLIDAY_CARD.width}
+          height={HOLIDAY_CARD.height}
+          style={{ position: "absolute", left: HOLIDAY_CARD.left, top: HOLIDAY_CARD.top, borderRadius: 10 }}
+        />
+      </div>
+    ),
+    { width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT }
+  );
+  return toCachedJpegResponse(holidayImage);
 }
