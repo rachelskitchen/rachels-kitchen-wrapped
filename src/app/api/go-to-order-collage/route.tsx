@@ -671,10 +671,43 @@ export async function GET(request: NextRequest) {
 
   if (!holiday) return toCachedJpegResponse(collageImage);
 
-  const [holidayBackdrop, cardDataUri] = await Promise.all([
-    loadImageDataUri("holiday-collage-backdrop.jpg", "image/jpeg"),
-    imageResponseToPngDataUri(collageImage),
-  ]);
+  const holidayBackdrop = await loadImageDataUri("holiday-collage-backdrop.jpg", "image/jpeg");
+
+  // A member with only one item ever ordered has no "Your #1 this year" /
+  // runner-ups layout worth putting in a card - simpler and more in the
+  // spirit of the holiday treatment to just rest that one photo in the
+  // glove directly, same footprint as the card below (already tuned to
+  // the fur and fingertips), with no white box or text around it.
+  if (isSingleItem) {
+    const itemPhoto = hero.image ?? forkSpoonIcon;
+    const holidayImage = new ImageResponse(
+      (
+        <div style={{ display: "flex", width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT, position: "relative" }}>
+          <img
+            src={holidayBackdrop}
+            width={HOLIDAY_WIDTH}
+            height={HOLIDAY_HEIGHT}
+            style={{ position: "absolute", top: 0, left: 0 }}
+          />
+          <img
+            src={itemPhoto}
+            width={HOLIDAY_CARD.width}
+            height={HOLIDAY_CARD.height}
+            style={{
+              position: "absolute",
+              left: HOLIDAY_CARD.left,
+              top: HOLIDAY_CARD.top,
+              objectFit: "contain",
+            }}
+          />
+        </div>
+      ),
+      { width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT }
+    );
+    return toCachedJpegResponse(holidayImage);
+  }
+
+  const cardDataUri = await imageResponseToPngDataUri(collageImage);
   const holidayImage = new ImageResponse(
     (
       <div style={{ display: "flex", width: HOLIDAY_WIDTH, height: HOLIDAY_HEIGHT, position: "relative" }}>
