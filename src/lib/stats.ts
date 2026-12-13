@@ -231,12 +231,21 @@ export function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
 export function countItems(tickets: Map<string, Ticket>): Map<string, { display: string; count: number }> {
   const itemCounts = new Map<string, { display: string; count: number }>();
   const countItem = (name: string) => {
-    const key = normalizeItemKey(name);
+    // The same dish can be logged under slightly different raw names
+    // across tickets (seen in practice: "Smoked Turkey & Avocado" on one
+    // visit, "Smoked Turkey & Avocado Sandwich" on another, for what's
+    // really one order of the same sandwich) - keying on the raw name
+    // alone counted those as two different items. Resolving through the
+    // same fuzzy menu match findMenuImage/recommendationsFor already use
+    // folds any such variant back to the one canonical menu name before
+    // it's counted, so this member's "Top Items" shows it once, not twice.
+    const resolved = findMenuEntry(name)?.name ?? name;
+    const key = normalizeItemKey(resolved);
     const existing = itemCounts.get(key);
     if (existing) {
       existing.count += 1;
     } else {
-      itemCounts.set(key, { display: toTitleCase(name), count: 1 });
+      itemCounts.set(key, { display: toTitleCase(resolved), count: 1 });
     }
   };
   for (const ticket of tickets.values()) {
