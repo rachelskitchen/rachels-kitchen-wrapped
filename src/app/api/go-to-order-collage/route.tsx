@@ -258,7 +258,7 @@ export async function GET(request: NextRequest) {
     // uses to get one.
     const noItems = await flatlayMessage(
       `We have no items recorded in 2026, ${data.firstName}`,
-      "Check back after your next order!"
+      "We look forward to seeing you in 2027"
     );
     if (member && paramName) recordPageView(member, paramName, "no_items", "collage_image");
     return toCachedJpegResponse(noItems);
