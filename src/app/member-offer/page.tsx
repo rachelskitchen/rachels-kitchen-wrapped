@@ -189,22 +189,26 @@ export default async function MemberOfferPage({
         />
       )}
 
-      <Divider />
-
       {/* Sunset has closed — naming it as someone's home base reads as if
-          it's still open, so this card is skipped for them entirely rather
-          than pointed at a location that no longer exists. They still get a
-          location nudge, just in the closing section below instead. */}
+          it's still open, so this card (divider included) is skipped for
+          them entirely rather than pointed at a location that no longer
+          exists. A standalone divider here would otherwise still render
+          next to the one below, leaving an empty gap between two lines
+          where this card's content used to be. They still get a location
+          nudge, just in the closing section below instead. */}
       {!isSunsetHomeBase && (
-        <div className="flex flex-col items-center gap-1 text-center">
-          <Eyebrow>Your home base</Eyebrow>
-          <p className="font-display text-2xl font-extrabold text-brand">{wrapped.favoriteLocation}</p>
-          {wrapped.locationsVisited > 1 && (
-            <p className="mt-1 text-sm text-brand/70">
-              You&rsquo;re an {wrapped.locationStyle} &mdash; {wrapped.locationsVisited} locations and counting
-            </p>
-          )}
-        </div>
+        <>
+          <Divider />
+          <div className="flex flex-col items-center gap-1 text-center">
+            <Eyebrow>Your home base</Eyebrow>
+            <p className="font-display text-2xl font-extrabold text-brand">{wrapped.favoriteLocation}</p>
+            {wrapped.locationsVisited > 1 && (
+              <p className="mt-1 text-sm text-brand/70">
+                You&rsquo;re an {wrapped.locationStyle} &mdash; {wrapped.locationsVisited} locations and counting
+              </p>
+            )}
+          </div>
+        </>
       )}
 
       {visitPattern && (
