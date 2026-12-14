@@ -436,9 +436,15 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
     [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
 
   const [topHourBucket, topHourCount] = topBy(hourCounts);
+  const tiedForTopHour = [...hourCounts.values()].filter((c) => c === topHourCount).length;
   // A dominant bucket under ~40% of visits isn't really a "type" — it means
   // this member comes in at all kinds of times, which is its own fun fact.
-  const visitorType = topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
+  // A tie (e.g. one dinner visit and one lunch visit, 1-1) isn't dominant
+  // either, even though it clears 40% - sort()'s tie-break would otherwise
+  // pick one of the tied buckets arbitrarily and state it as if it were the
+  // member's type.
+  const visitorType =
+    tiedForTopHour === 1 && topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
 
   const [favoriteDayOfWeek, topDayCount] = topBy(dayCounts);
   const tiedForTopDay = [...dayCounts.values()].filter((c) => c === topDayCount).length;
