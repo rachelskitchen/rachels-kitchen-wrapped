@@ -102,3 +102,16 @@ model VisitTiming {
   @@index([comoMemberId])
   @@index([membershipKey])
 }
+
+// Tracks failed /admin login attempts per IP, since there's one shared
+// password rather than per-user accounts to rate-limit against. failedCount
+// and windowStart reset once windowStart is older than the lockout window -
+// a sliding window, not a lifetime ban. lockedUntil is null until enough
+// failures land inside one window.
+model LoginAttempt {
+  id          Int       @id @default(autoincrement())
+  ip          String    @unique
+  failedCount Int
+  windowStart DateTime
+  lockedUntil DateTime?
+}

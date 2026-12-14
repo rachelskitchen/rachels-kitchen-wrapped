@@ -624,3 +624,36 @@ export async function getPageViewReport(recentLimit = 200): Promise<PageViewRepo
 
   return { bySource, recent };
 }
+
+// There's one shared /admin password, not per-user accounts, so a failed
+// login is rate-limited per IP instead of per account. A sliding window: 5
+// failures within 15 minutes locks that IP out for the next 15 minutes: a
+// typo-prone legitimate user is only slowed down briefly, while a scripted
+// guesser never gets more than 5 tries per window.
+const LOGIN_LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_LOCKOUT_MAX_ATTEMPTS = 5;
+
+// Returns when the lockout ends, or null if this IP isn't currently locked.
+export async function loginLockedUntil(ip: string): Promise<Date | null> {
+  const attempt = await prisma.loginAttempt.findUnique({ where: { ip } });
+  if (attempt?.lockedUntil && attempt.lockedUntil > new Date()) return attempt.lockedUntil;
+  return null;
+}
+
+export async function recordFailedLogin(ip: string): Promise<void> {
+  const now = new Date();
+  const existing = await prisma.loginAttempt.findUnique({ where: { ip } });
+  const withinWindow = !!existing && now.getTime() - existing.windowStart.getTime() < LOGIN_LOCKOUT_WINDOW_MS;
+  const failedCount = (withinWindow ? existing!.failedCount : 0) + 1;
+  const windowStart = withinWindow ? existing!.windowStart : now;
+  const lockedUntil = failedCount >= LOGIN_LOCKOUT_MAX_ATTEMPTS ? new Date(now.getTime() + LOGIN_LOCKOUT_WINDOW_MS) : null;
+  await prisma.loginAttempt.upsert({
+    where: { ip },
+    create: { ip, failedCount, windowStart, lockedUntil },
+    update: { failedCount, windowStart, lockedUntil },
+  });
+}
+
+export async function clearLoginAttempts(ip: string): Promise<void> {
+  await prisma.loginAttempt.deleteMany({ where: { ip } });
+}

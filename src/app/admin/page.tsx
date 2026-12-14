@@ -1,7 +1,47 @@
-import { cookies } from "next/headers";
-import { getPageViewReport, type PageViewOutcome, type PageViewSource } from "@/lib/stats";
+import crypto from "node:crypto";
+import { cookies, headers } from "next/headers";
+import {
+  getPageViewReport,
+  loginLockedUntil,
+  recordFailedLogin,
+  clearLoginAttempts,
+  type PageViewOutcome,
+  type PageViewSource,
+} from "@/lib/stats";
 
 const COOKIE_NAME = "rk_admin_auth";
+const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+
+// The cookie used to hold the raw admin password itself - a leaked cookie
+// meant a leaked password, not just a leaked session. Instead it holds a
+// timestamp plus an HMAC of that timestamp, keyed on the password (never
+// sent to the browser) - valid only if the signature matches and the
+// timestamp is within the session window, so a leaked cookie only grants a
+// time-boxed session, never the real password.
+function makeSessionToken(secret: string): string {
+  const issuedAt = Date.now().toString();
+  const signature = crypto.createHmac("sha256", secret).update(issuedAt).digest("hex");
+  return `${issuedAt}.${signature}`;
+}
+
+function isValidSessionToken(token: string | undefined, secret: string): boolean {
+  if (!token) return false;
+  const [issuedAt, signature] = token.split(".");
+  if (!issuedAt || !signature) return false;
+  const expectedSignature = crypto.createHmac("sha256", secret).update(issuedAt).digest("hex");
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expectedSignature);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  const age = Date.now() - Number(issuedAt);
+  return age >= 0 && age <= SESSION_MAX_AGE_MS;
+}
+
+// Vercel sets this to the real client IP; falls back to one shared bucket
+// locally, where there's no proxy to set it.
+async function clientIp(): Promise<string> {
+  const hdrs = await headers();
+  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
 
 const OUTCOME_LABELS: Record<PageViewOutcome, string> = {
   wrapped: "Wrapped",
@@ -20,16 +60,29 @@ async function login(formData: FormData) {
   "use server";
   const password = formData.get("password");
   const expected = process.env.ADMIN_PASSWORD;
+  const ip = await clientIp();
+
+  // A fixed delay on every attempt, success or failure, slows down a
+  // scripted guesser beyond what the lockout alone would - most of the cost
+  // of an online attack is round trips, and this makes each one pricier.
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  if ((await loginLockedUntil(ip)) !== null) return;
+
   if (expected && typeof password === "string" && password === expected) {
+    await clearLoginAttempts(ip);
     const store = await cookies();
-    store.set(COOKIE_NAME, expected, {
+    store.set(COOKIE_NAME, makeSessionToken(expected), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       maxAge: 60 * 60 * 24 * 30,
       path: "/admin",
     });
+    return;
   }
+
+  await recordFailedLogin(ip);
 }
 
 async function logout() {
@@ -41,9 +94,10 @@ async function logout() {
 export default async function AdminPage() {
   const store = await cookies();
   const expected = process.env.ADMIN_PASSWORD;
-  const isAuthed = !!expected && store.get(COOKIE_NAME)?.value === expected;
+  const isAuthed = !!expected && isValidSessionToken(store.get(COOKIE_NAME)?.value, expected);
 
   if (!isAuthed) {
+    const lockedUntil = await loginLockedUntil(await clientIp());
     return (
       <main
         className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 p-8"
@@ -51,6 +105,17 @@ export default async function AdminPage() {
       >
         <form action={login} className="flex w-full max-w-xs flex-col gap-3">
           <h1 className="text-center text-lg font-semibold text-brand">Admin</h1>
+          {lockedUntil && (
+            <p className="text-center text-sm text-brand/70">
+              Too many attempts. Try again after{" "}
+              {lockedUntil.toLocaleTimeString("en-US", {
+                timeZone: "America/Los_Angeles",
+                hour: "numeric",
+                minute: "2-digit",
+              })}{" "}
+              Pacific.
+            </p>
+          )}
           <input
             type="password"
             name="password"
