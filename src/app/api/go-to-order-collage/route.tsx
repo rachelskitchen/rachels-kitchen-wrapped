@@ -343,7 +343,7 @@ export async function GET(request: NextRequest) {
   // rows that tie in date/location/total have no further tiebreak). Rather
   // than present an arbitrary pick as "Your #1 this year," a tie gets its
   // own layout below: every tied/runner-up photo shown at one equal size,
-  // centered, under a plain "Top Items" label.
+  // centered, under a plain "Your Top Items" label.
   const isTiedForTop = items.length > 1 && items[0].count === items[1].count;
   const [hero, ...runnerUps] = itemsWithDataUris;
   const forkSpoonIcon = await loadImageDataUri("fork-spoon-icon.png", "image/png");
@@ -391,8 +391,8 @@ export async function GET(request: NextRequest) {
     return <img src={forkSpoonIcon} alt="" width={dim} height={dim} />;
   }
 
-  // Tied layout: one equal-size tile per item, under a plain "Top Items"
-  // label instead of one hero + smaller runner-ups. Wrapped at 3 per row
+  // Tied layout: one equal-size tile per item, under a plain "Your Top
+  // Items" label instead of one hero + smaller runner-ups. Wrapped at 3 per row
   // (so 5 items make a 3-then-2 grid, 2 items stay a single centered row)
   // rather than squeezing every tied item into one row, which is what
   // forced tiles down to a blurry ~100px for a 5-way tie - the balanced
@@ -535,7 +535,7 @@ export async function GET(request: NextRequest) {
                   textTransform: "uppercase",
                 }}
               >
-                Top Items
+                Your Top Items
               </div>
             </div>
             <div
