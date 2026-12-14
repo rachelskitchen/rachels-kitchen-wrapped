@@ -13,7 +13,7 @@ const OUTCOME_LABELS: Record<PageViewOutcome, string> = {
 
 const SOURCE_LABELS: Record<PageViewSource, string> = {
   member_offer: "Page views",
-  collage_image: "Collage images",
+  collage_image: "Email Image",
 };
 
 async function login(formData: FormData) {
