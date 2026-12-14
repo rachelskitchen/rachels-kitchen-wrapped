@@ -97,6 +97,12 @@ export default async function AdminPage() {
               <StatTile label="Win-back (lapsed)" value={breakdown.counts.lapsed} />
               <StatTile label="No items recorded" value={breakdown.counts.no_items} />
               <StatTile label="Not found" value={breakdown.counts.not_found} />
+              {source === "member_offer" && (
+                <>
+                  <StatTile label="Email Open" value={breakdown.openTypeCounts["Email Open"]} />
+                  <StatTile label="App Open" value={breakdown.openTypeCounts["App Open"]} />
+                </>
+              )}
             </div>
           </div>
         );

@@ -528,6 +528,7 @@ type SourceBreakdown = {
   totalOpens: number;
   distinctMembers: number;
   counts: Record<PageViewOutcome, number>;
+  openTypeCounts: Record<PageViewOpenType, number>;
 };
 
 // "member" is the Como Member ID, which Como's email Dynamic Url/merge tags
@@ -558,12 +559,14 @@ function emptyBreakdown(): SourceBreakdown {
     totalOpens: 0,
     distinctMembers: 0,
     counts: { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0, no_items: 0 },
+    openTypeCounts: { "Email Open": 0, "App Open": 0, Unknown: 0 },
   };
 }
 
 export async function getPageViewReport(recentLimit = 200): Promise<PageViewReport> {
-  const [grouped, distinctBySource, recentRows] = await Promise.all([
+  const [grouped, groupedByParamName, distinctBySource, recentRows] = await Promise.all([
     prisma.pageView.groupBy({ by: ["source", "outcome"], _count: { _all: true } }),
+    prisma.pageView.groupBy({ by: ["source", "paramName"], _count: { _all: true } }),
     prisma.pageView.findMany({ distinct: ["source", "identifier"], select: { source: true, identifier: true } }),
     prisma.pageView.findMany({
       orderBy: { viewedAt: "desc" },
@@ -582,6 +585,11 @@ export async function getPageViewReport(recentLimit = 200): Promise<PageViewRepo
     if (!bySource[source]) continue;
     bySource[source].counts[g.outcome as PageViewOutcome] = g._count._all;
     bySource[source].totalOpens += g._count._all;
+  }
+  for (const g of groupedByParamName) {
+    const source = g.source as PageViewSource;
+    if (!bySource[source]) continue;
+    bySource[source].openTypeCounts[openTypeFor(g.paramName)] += g._count._all;
   }
   for (const d of distinctBySource) {
     const source = d.source as PageViewSource;
