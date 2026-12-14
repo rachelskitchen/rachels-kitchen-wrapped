@@ -398,6 +398,12 @@ function localHourAndDay(date: Date, location: string | null): { hour: number; d
 export type MemberVisitPattern = {
   visitorType: string;
   favoriteDayOfWeek: string;
+  // Every day tied for the top visit count - just [favoriteDayOfWeek] when
+  // there's a real favorite, but with two visits on two different days
+  // (the common case for low-sampleSize members) this has both, so the
+  // page can say "Saturday and Wednesday" instead of silently dropping
+  // whichever day favoriteDayOfWeek's tie-break didn't pick.
+  topDaysOfWeek: string[];
   // False when the top day is tied with another (e.g. one visit each on
   // three different days) - favoriteDayOfWeek still names a day (picking
   // one arbitrarily, the same way topBy's sort tie-break would), but
@@ -447,12 +453,13 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
     tiedForTopHour === 1 && topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
 
   const [favoriteDayOfWeek, topDayCount] = topBy(dayCounts);
-  const tiedForTopDay = [...dayCounts.values()].filter((c) => c === topDayCount).length;
+  const topDaysOfWeek = [...dayCounts.entries()].filter(([, c]) => c === topDayCount).map(([day]) => day);
 
   return {
     visitorType,
     favoriteDayOfWeek,
-    hasDominantDay: tiedForTopDay === 1,
+    topDaysOfWeek,
+    hasDominantDay: topDaysOfWeek.length === 1,
     sampleSize: visits.length,
   };
 }

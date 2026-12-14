@@ -233,7 +233,9 @@ export default async function MemberOfferPage({
                 <p className="font-display text-2xl font-extrabold text-brand">
                   {visitPattern.visitorType.replace(" Regular", "")}
                 </p>
-                <p className="mt-1 text-sm text-brand/70">Seen on a {visitPattern.favoriteDayOfWeek} so far</p>
+                <p className="mt-1 text-sm text-brand/70">
+                  Seen on a {visitPattern.topDaysOfWeek.join(" and a ")} so far
+                </p>
               </>
             )}
           </div>
