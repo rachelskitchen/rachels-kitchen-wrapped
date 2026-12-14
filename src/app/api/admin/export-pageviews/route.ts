@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthed } from "@/lib/admin-auth";
 import { getAllPageViewRows, type PageViewOutcome, type PageViewSource } from "@/lib/stats";
-import { OUTCOME_LABELS, SOURCE_LABELS } from "@/lib/page-view-labels";
+import { OUTCOME_LABELS, SOURCE_ROW_LABELS } from "@/lib/page-view-labels";
 
 function csvField(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -19,7 +19,7 @@ export async function GET() {
     lines.push(
       [
         row.viewedAt.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }),
-        SOURCE_LABELS[row.source as PageViewSource] ?? row.source,
+        SOURCE_ROW_LABELS[row.source as PageViewSource] ?? row.source,
         OUTCOME_LABELS[row.outcome as PageViewOutcome] ?? row.outcome,
         row.openType,
         row.guestName,

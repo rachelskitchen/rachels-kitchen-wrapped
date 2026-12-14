@@ -7,7 +7,7 @@ import {
   type PageViewOutcome,
   type PageViewSource,
 } from "@/lib/stats";
-import { OUTCOME_LABELS, SOURCE_LABELS } from "@/lib/page-view-labels";
+import { OUTCOME_LABELS, SOURCE_LABELS, SOURCE_ROW_LABELS } from "@/lib/page-view-labels";
 import { ADMIN_COOKIE_NAME, makeSessionToken, clientIp, isAdminAuthed } from "@/lib/admin-auth";
 
 async function login(formData: FormData) {
@@ -152,7 +152,7 @@ export default async function AdminPage() {
                   })}
                 </td>
                 <td className="px-4 py-2 text-brand/70">
-                  {SOURCE_LABELS[row.source as PageViewSource] ?? row.source}
+                  {SOURCE_ROW_LABELS[row.source as PageViewSource] ?? row.source}
                 </td>
                 <td className="px-4 py-2 text-brand">{OUTCOME_LABELS[row.outcome as PageViewOutcome] ?? row.outcome}</td>
                 <td className="px-4 py-2 text-brand/70">{row.openType}</td>
