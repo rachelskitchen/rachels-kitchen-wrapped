@@ -444,7 +444,58 @@ export async function GET(request: NextRequest) {
           overflow: "hidden",
         }}
       >
-        {isTiedForTop ? (
+        {data.isSunsetHomeBase ? (
+          // Sunset is closed - every photo above came from orders placed
+          // there, which would read as if it's still somewhere to go. The
+          // member-offer page's own embed of this same member already
+          // falls back to a plain item list instead of a photo for exactly
+          // this reason (see its isSunsetHomeBase case); this mirrors that.
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              width: WIDTH,
+              height: HEIGHT,
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 14,
+              padding: "0 32px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Nunito",
+                fontSize: 20,
+                fontWeight: 900,
+                fontStyle: "italic",
+                letterSpacing: 1.5,
+                color: TEXT_COLOR,
+                textTransform: "uppercase",
+              }}
+            >
+              Your Top Items
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+              {items.map((item, i) => (
+                <div
+                  key={i}
+                  style={{
+                    display: "flex",
+                    fontFamily: "Grandstander",
+                    fontSize: 25,
+                    fontWeight: 800,
+                    fontStyle: "italic",
+                    color: TEXT_COLOR,
+                    textAlign: "center",
+                  }}
+                >
+                  {truncateName(item.name, 40)}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : isTiedForTop ? (
           <div style={{ display: "flex", flexDirection: "column", width: WIDTH, height: HEIGHT }}>
             <div style={{ display: "flex", width: WIDTH, justifyContent: "center", padding: "16px 24px 0" }}>
               <div

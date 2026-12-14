@@ -457,6 +457,13 @@ export type MemberCollageData = {
   firstName: string;
   favoriteItem: string;
   items: CollageItem[];
+  // Sunset is closed - every item photo in `items` came from orders placed
+  // there, which is no truer a picture of "what you can get" than text would
+  // be, so this mirrors member-offer/page.tsx's own isSunsetHomeBase case:
+  // true whenever Sunset is the member's favorite (most-visited) location,
+  // the same condition that page uses to show plain item names there too,
+  // whether or not they've also visited elsewhere.
+  isSunsetHomeBase: boolean;
 };
 
 // Everything the go-to-order-collage route needs, from one purchase fetch.
@@ -491,10 +498,19 @@ export async function getMemberCollageData(
     .slice(0, limit)
     .map(({ display, count }) => ({ name: display, count, image: findMenuImage(display) }));
 
+  const locationVisits = new Map<string, number>();
+  for (const ticket of tickets.values()) {
+    const display = displayLocation(ticket.location);
+    locationVisits.set(display, (locationVisits.get(display) ?? 0) + 1);
+  }
+  const rankedLocations = [...locationVisits.entries()].sort((a, b) => b[1] - a[1]);
+  const [favoriteLocation] = rankedLocations.find(([name]) => name !== "Other") ?? rankedLocations[0];
+
   return {
     firstName: toTitleCase(purchases[purchases.length - 1].firstName || purchases[0].firstName),
     favoriteItem: ranked[0]?.display ?? "No favorite yet",
     items,
+    isSunsetHomeBase: favoriteLocation === "Sunset",
   };
 }
 
