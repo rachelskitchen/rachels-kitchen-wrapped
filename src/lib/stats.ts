@@ -625,6 +625,43 @@ export async function getPageViewReport(recentLimit = 200): Promise<PageViewRepo
   return { bySource, recent };
 }
 
+export type PageViewRow = PageViewReport["recent"][number];
+
+// Every logged open, not just the most recent - for the CSV export, which
+// should cover the full history rather than the admin page's own display cap.
+export async function getAllPageViewRows(): Promise<PageViewRow[]> {
+  const rows = await prisma.pageView.findMany({
+    orderBy: { viewedAt: "desc" },
+    select: { identifier: true, paramName: true, source: true, outcome: true, viewedAt: true },
+  });
+
+  const identifiers = [...new Set(rows.map((r) => r.identifier))];
+  const members = identifiers.length
+    ? await prisma.member.findMany({
+        where: { OR: [{ comoMemberId: { in: identifiers } }, { membershipKey: { in: identifiers } }] },
+        select: { comoMemberId: true, membershipKey: true, firstName: true, lastName: true, email: true },
+      })
+    : [];
+  const memberByIdentifier = new Map<string, (typeof members)[number]>();
+  for (const m of members) {
+    if (m.comoMemberId) memberByIdentifier.set(m.comoMemberId, m);
+    if (m.membershipKey) memberByIdentifier.set(m.membershipKey, m);
+  }
+
+  return rows.map((row) => {
+    const member = memberByIdentifier.get(row.identifier);
+    const name = [member?.firstName, member?.lastName].filter(Boolean).join(" ");
+    return {
+      openType: openTypeFor(row.paramName),
+      guestName: name ? toTitleCase(name) : "Unknown guest",
+      email: member?.email ?? "No email on file",
+      source: row.source,
+      outcome: row.outcome,
+      viewedAt: row.viewedAt,
+    };
+  });
+}
+
 // There's one shared /admin password, not per-user accounts, so a failed
 // login is rate-limited per IP instead of per account. A sliding window: 5
 // failures within 15 minutes locks that IP out for the next 15 minutes: a
