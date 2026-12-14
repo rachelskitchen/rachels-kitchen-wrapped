@@ -460,7 +460,7 @@ export async function GET(request: NextRequest) {
             width: WIDTH,
             height: GREETING_HEIGHT,
             fontFamily: "Grandstander",
-            fontSize: 20,
+            fontSize: 26,
             fontWeight: 800,
             fontStyle: "italic",
             color: TEXT_COLOR,
