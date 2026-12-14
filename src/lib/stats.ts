@@ -456,7 +456,7 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
   // pick one of the tied buckets arbitrarily and state it as if it were the
   // member's type.
   const visitorType =
-    tiedForTopHour === 1 && topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
+    tiedForTopHour === 1 && topHourCount / visits.length >= 0.4 ? topHourBucket : "Any Time of Day";
 
   const [favoriteDayOfWeek, topDayCount] = topBy(dayCounts);
   const topDaysOfWeek = [...dayCounts.entries()]
