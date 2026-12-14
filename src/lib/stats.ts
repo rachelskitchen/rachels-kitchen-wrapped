@@ -125,7 +125,13 @@ export function normalizeItemKey(name: string): string {
     .trim()
     .toLowerCase()
     .normalize("NFD")
-    .replace(/\p{Mn}/gu, "");
+    .replace(/\p{Mn}/gu, "")
+    // A possessive dish name ("Rachel's", "Protein Lover's") shows up with
+    // a curly apostrophe in some exports (Excel/Word auto-correct) and a
+    // straight one in others - left unnormalized, the two spellings land
+    // on different keys, which silently broke the recommendations lookup
+    // for every dish whose stored key happened to use the curly form.
+    .replace(/[‘’]/g, "'");
 }
 
 // item-recommendations.json is generated once, globally, as "people whose
