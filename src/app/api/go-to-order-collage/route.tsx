@@ -14,6 +14,13 @@ import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/st
 // (object-fit: contain), never cropped to a shape.
 const WIDTH = 600;
 const HEIGHT = 350;
+// A "Hey {firstName}," line sits above the photo/tile area on the success
+// card only (not the win-back/not-found messages below, which already name
+// the member in their own headline). Added as its own strip on top of the
+// existing HEIGHT rather than shrunk into it, so no photo or tile anywhere
+// below gets smaller to make room for it.
+const GREETING_HEIGHT = 40;
+const SUCCESS_HEIGHT = HEIGHT + GREETING_HEIGHT;
 // The holiday send wraps the same member card in a seasonal backdrop photo
 // (a gloved hand presenting it against a curtain, with the campaign's own
 // headline already baked into the photo) instead of shipping it bare. Size
@@ -27,9 +34,10 @@ const HOLIDAY_HEIGHT = 1338;
 // photo (prisma/_blank-grid.png, generated once while sizing this): the
 // open palm's flat resting area starts around y=950, and "YEAR IN FOOD"
 // (already part of the photo) ends around y=605, leaving this as the
-// available window. Width/height keep the card's own 600x350 ratio exactly
-// (540/315 = 600/350) so it drops in with no stretching.
-const HOLIDAY_CARD = { left: 404, top: 614, width: 636, height: 371 };
+// available window. Width/height keep the card's own 600xSUCCESS_HEIGHT
+// ratio exactly (so it drops in with no stretching) - re-tuned when the
+// greeting line made the card taller than the 600x350 it was sized for.
+const HOLIDAY_CARD = { left: 404, top: 614, width: 636, height: 413 };
 // Satori has no CSS text-overflow support, so long names are truncated by
 // hand instead of relying on the browser to clip them.
 function truncateName(name: string, maxLength: number): string {
@@ -437,13 +445,30 @@ export async function GET(request: NextRequest) {
       <div
         style={{
           width: WIDTH,
-          height: HEIGHT,
+          height: SUCCESS_HEIGHT,
           display: "flex",
           flexDirection: "column",
           background: PANEL_BG,
           overflow: "hidden",
         }}
       >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: WIDTH,
+            height: GREETING_HEIGHT,
+            fontFamily: "Grandstander",
+            fontSize: 20,
+            fontWeight: 800,
+            fontStyle: "italic",
+            color: TEXT_COLOR,
+          }}
+        >
+          Hey {data.firstName},
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", width: WIDTH, height: HEIGHT }}>
         {data.isSunsetHomeBase ? (
           // Sunset is closed - every photo above came from orders placed
           // there, which would read as if it's still somewhere to go. The
@@ -754,9 +779,10 @@ export async function GET(request: NextRequest) {
             )}
           </div>
         )}
+        </div>
       </div>
     ),
-    { width: WIDTH, height: HEIGHT, fonts }
+    { width: WIDTH, height: SUCCESS_HEIGHT, fonts }
   );
 
   if (shouldLogCollageView) recordPageView(member!, paramName!, "wrapped", "collage_image");
