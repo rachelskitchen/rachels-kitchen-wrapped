@@ -31,6 +31,16 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="text-xs font-medium uppercase tracking-[0.2em] text-brand/60">{children}</p>;
 }
 
+// "Mondays and Wednesdays" / "Mondays, Wednesdays, and Fridays" - only ever
+// called with 2 or 3 days (a 2-3 way tie for most-visited); a wider tie gets
+// its own generic phrasing instead of a long list, so this never needs to
+// handle more than that.
+function joinDays(days: string[]): string {
+  const plural = days.map((day) => `${day}s`);
+  if (plural.length === 2) return plural.join(" and ");
+  return `${plural.slice(0, -1).join(", ")}, and ${plural[plural.length - 1]}`;
+}
+
 export default async function MemberOfferPage({
   searchParams,
 }: {
@@ -222,7 +232,9 @@ export default async function MemberOfferPage({
                 <p className="mt-1 text-sm text-brand/70">
                   {visitPattern.hasDominantDay
                     ? `Usually stops by on ${visitPattern.favoriteDayOfWeek}s`
-                    : "Keeps it spontaneous"}
+                    : visitPattern.topDaysOfWeek.length <= 3
+                      ? `Usually stops by on ${joinDays(visitPattern.topDaysOfWeek)}`
+                      : "A regular on any day of the week"}
                 </p>
               </>
             ) : (
