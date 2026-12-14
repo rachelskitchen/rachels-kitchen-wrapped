@@ -1,4 +1,4 @@
-import type { PageViewOutcome, PageViewSource } from "./stats";
+import type { PageViewOpenType, PageViewOutcome, PageViewSource } from "./stats";
 
 export const OUTCOME_LABELS: Record<PageViewOutcome, string> = {
   wrapped: "Wrapped",
@@ -20,3 +20,13 @@ export const SOURCE_ROW_LABELS: Record<PageViewSource, string> = {
   member_offer: "Page view",
   collage_image: "Email Image",
 };
+
+// "Email link"/"App link" distinguish how a Page view was opened - but an
+// Email Image row isn't an open at all, it's Como generating the image
+// (gated to real campaign sends, see shouldLogCollageView), so calling it
+// an "Email link" open reads wrong; every row under that source already
+// comes in under paramName "member" in practice, so this is an Email Open
+// unconditionally.
+export function openTypeLabel(source: PageViewSource, openType: PageViewOpenType): string {
+  return source === "collage_image" ? "Email Open" : openType;
+}
