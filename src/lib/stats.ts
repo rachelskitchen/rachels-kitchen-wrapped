@@ -355,6 +355,12 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   };
 }
 
+// Sunday-first, matching the Intl.DateTimeFormat weekday names this file
+// already produces - used to list tied days in calendar order rather than
+// whatever order they happened to be inserted into a Map (first-occurrence
+// order in the visits array, which has nothing to do with the week).
+const WEEKDAY_ORDER = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 // Which part of the day a given hour falls in, by local business hours.
 const HOUR_BUCKET_LABELS = [
   "Night Owl", "Night Owl", "Night Owl", "Night Owl", "Night Owl", // 0-4
@@ -453,7 +459,10 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
     tiedForTopHour === 1 && topHourCount / visits.length >= 0.4 ? topHourBucket : "Mixes It Up";
 
   const [favoriteDayOfWeek, topDayCount] = topBy(dayCounts);
-  const topDaysOfWeek = [...dayCounts.entries()].filter(([, c]) => c === topDayCount).map(([day]) => day);
+  const topDaysOfWeek = [...dayCounts.entries()]
+    .filter(([, c]) => c === topDayCount)
+    .map(([day]) => day)
+    .sort((a, b) => WEEKDAY_ORDER.indexOf(a) - WEEKDAY_ORDER.indexOf(b));
 
   return {
     visitorType,
