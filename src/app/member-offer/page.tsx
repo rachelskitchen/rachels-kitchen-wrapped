@@ -100,7 +100,7 @@ export default async function MemberOfferPage({
 
           {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered JPEG from our own API, not a static asset next/image can optimize */}
           <img
-            src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
+            src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}&embed=1`}
             alt="We missed you in 2026"
             width={600}
             height={350}
@@ -191,7 +191,7 @@ export default async function MemberOfferPage({
         // name and count, so there's nothing left for a text list to add.
         // eslint-disable-next-line @next/next/no-img-element -- server-rendered PNG/JPEG from our own API, not a static asset next/image can optimize
         <img
-          src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}`}
+          src={`/api/go-to-order-collage?member=${encodeURIComponent(memberIdentifier!)}&embed=1`}
           alt="Your top items"
           width={600}
           height={350}

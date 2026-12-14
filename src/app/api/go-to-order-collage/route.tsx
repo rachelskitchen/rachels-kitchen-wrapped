@@ -15,10 +15,11 @@ import { getMemberCollageData, findLapsedMember, recordPageView } from "@/lib/st
 const WIDTH = 600;
 const HEIGHT = 350;
 // A "Hey {firstName}," line sits above the photo/tile area on the success
-// card only (not the win-back/not-found messages below, which already name
-// the member in their own headline). Added as its own strip on top of the
-// existing HEIGHT rather than shrunk into it, so no photo or tile anywhere
-// below gets smaller to make room for it.
+// card - but only for a real email open; the member-offer page's own embed
+// of this same card (?embed=1) sits right under the page's own "Hey {name}!"
+// heading, so it skips this and renders at the plain HEIGHT instead. Added
+// as its own strip on top of the existing HEIGHT rather than shrunk into it,
+// so no photo or tile anywhere below gets smaller to make room for it.
 const GREETING_HEIGHT = 40;
 const SUCCESS_HEIGHT = HEIGHT + GREETING_HEIGHT;
 // The holiday send wraps the same member card in a seasonal backdrop photo
@@ -141,6 +142,12 @@ export async function GET(request: NextRequest) {
   // &holiday=1 to the url it already uses; the page's own embed is left
   // exactly as it was, with no query change needed there.
   const holiday = request.nextUrl.searchParams.get("holiday") === "1";
+  // The member-offer page's own "Your top items" embed of this route sits
+  // right under the page's own "Hey {name}!" heading - without this, the
+  // success-card's "Hey {name}," greeting (below) would repeat that right
+  // inside the tile. Como's real email (the only place that greeting is
+  // actually needed) never sends this param, so it keeps showing there.
+  const isEmbed = request.nextUrl.searchParams.get("embed") === "1";
   // An "Email link" (paramName "member") on this route almost never means a
   // real Como email was opened - the member-offer page's own "Your top
   // items" embed also hits this route with ?member=, regardless of which
@@ -440,34 +447,40 @@ export async function GET(request: NextRequest) {
   // nothing to stretch into.
   const isSingleItem = items.length === 1;
 
+  // The page's own embed already has its own "Hey {name}!" heading right
+  // above the tile, so this greeting only renders for a real email open.
+  const cardHeight = isEmbed ? HEIGHT : SUCCESS_HEIGHT;
+
   const collageImage = new ImageResponse(
     (
       <div
         style={{
           width: WIDTH,
-          height: SUCCESS_HEIGHT,
+          height: cardHeight,
           display: "flex",
           flexDirection: "column",
           background: PANEL_BG,
           overflow: "hidden",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: WIDTH,
-            height: GREETING_HEIGHT,
-            fontFamily: "Grandstander",
-            fontSize: 26,
-            fontWeight: 800,
-            fontStyle: "italic",
-            color: TEXT_COLOR,
-          }}
-        >
-          Hey {data.firstName},
-        </div>
+        {!isEmbed && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: WIDTH,
+              height: GREETING_HEIGHT,
+              fontFamily: "Grandstander",
+              fontSize: 26,
+              fontWeight: 800,
+              fontStyle: "italic",
+              color: TEXT_COLOR,
+            }}
+          >
+            Hey {data.firstName},
+          </div>
+        )}
         <div style={{ display: "flex", flexDirection: "column", width: WIDTH, height: HEIGHT }}>
         {data.isSunsetHomeBase ? (
           // Sunset is closed - every photo above came from orders placed
@@ -782,7 +795,7 @@ export async function GET(request: NextRequest) {
         </div>
       </div>
     ),
-    { width: WIDTH, height: SUCCESS_HEIGHT, fonts }
+    { width: WIDTH, height: cardHeight, fonts }
   );
 
   if (shouldLogCollageView) recordPageView(member!, paramName!, "wrapped", "collage_image");
