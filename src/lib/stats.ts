@@ -534,11 +534,11 @@ type SourceBreakdown = {
 // "member" is the Como Member ID, which Como's email Dynamic Url/merge tags
 // use - "memberkey" is the Membership Key, which its Web Views (the app)
 // use - so the param name alone says which channel a given open came from.
-export type PageViewOpenType = "Email Open" | "App Open" | "Unknown";
+export type PageViewOpenType = "Email link" | "App link" | "Unknown";
 
 function openTypeFor(paramName: string): PageViewOpenType {
-  if (paramName === "member") return "Email Open";
-  if (paramName === "memberkey") return "App Open";
+  if (paramName === "member") return "Email link";
+  if (paramName === "memberkey") return "App link";
   return "Unknown";
 }
 
@@ -559,7 +559,7 @@ function emptyBreakdown(): SourceBreakdown {
     totalOpens: 0,
     distinctMembers: 0,
     counts: { wrapped: 0, sunset_only: 0, lapsed: 0, not_found: 0, no_items: 0 },
-    openTypeCounts: { "Email Open": 0, "App Open": 0, Unknown: 0 },
+    openTypeCounts: { "Email link": 0, "App link": 0, Unknown: 0 },
   };
 }
 

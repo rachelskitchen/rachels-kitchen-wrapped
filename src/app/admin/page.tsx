@@ -99,8 +99,8 @@ export default async function AdminPage() {
               <StatTile label="Not found" value={breakdown.counts.not_found} />
               {source === "member_offer" && (
                 <>
-                  <StatTile label="Email Open" value={breakdown.openTypeCounts["Email Open"]} />
-                  <StatTile label="App Open" value={breakdown.openTypeCounts["App Open"]} />
+                  <StatTile label="Email link" value={breakdown.openTypeCounts["Email link"]} />
+                  <StatTile label="App link" value={breakdown.openTypeCounts["App link"]} />
                 </>
               )}
             </div>

@@ -133,14 +133,14 @@ export async function GET(request: NextRequest) {
   // &holiday=1 to the url it already uses; the page's own embed is left
   // exactly as it was, with no query change needed there.
   const holiday = request.nextUrl.searchParams.get("holiday") === "1";
-  // An "Email Open" (paramName "member") on this route almost never means a
+  // An "Email link" (paramName "member") on this route almost never means a
   // real Como email was opened - the member-offer page's own "Your top
   // items" embed also hits this route with ?member=, regardless of which
   // param name got IT opened, so most "member" hits here are really just
   // that embed loading, not a Dynamic Url image fetch. &holiday=1 is the one
   // thing only the real email campaign sends, so it's the only reliable
   // signal that this is a genuine email open worth logging as one. An "App
-  // Open" (paramName "memberkey") never has this ambiguity - the page never
+  // link" (paramName "memberkey") never has this ambiguity - the page never
   // embeds this route with memberkey - so those still log unconditionally.
   const shouldLogCollageView = Boolean(member && paramName && (paramName !== "member" || holiday));
   const fonts = await loadFonts();
