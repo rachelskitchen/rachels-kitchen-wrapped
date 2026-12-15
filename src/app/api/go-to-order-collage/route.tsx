@@ -686,7 +686,7 @@ export async function GET(request: NextRequest) {
                   lineHeight: 1.15,
                 }}
               >
-                {truncateName(labelFor(hero), 34)}
+                {truncateName(labelFor(hero), 40)}
               </div>
             </div>
           </div>
@@ -742,7 +742,7 @@ export async function GET(request: NextRequest) {
                     lineHeight: 1.15,
                   }}
                 >
-                  {truncateName(labelFor(hero), 34)}
+                  {truncateName(labelFor(hero), 44)}
                 </div>
               </div>
             </div>
