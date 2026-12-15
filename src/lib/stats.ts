@@ -166,8 +166,18 @@ export function isExcludedFromTopItems(normalizedKey: string): boolean {
 // catch an unrelated, non-alcoholic drink whose name happens to end in the
 // word "ale," such as a future "Ginger Ale."
 const ALCOHOL_PATTERN = /\b(lager|pale ale|stout|pinot|cabernet|sauvignon|chardonnay|champagne|mimosa)\b/i;
+// "Join Rewards Program" and "ComoJoinItem" are Como's own log entries for
+// the moment someone enrolls in the loyalty program in-store - not a
+// purchase at all, let alone a dish. Same treatment as a gift card: a
+// member whose only "purchase" is one of these has made zero real visits,
+// not one visit whose favorite item is their own signup.
 export function isExcludedFromPurchases(itemName: string): boolean {
-  return /gift card/i.test(itemName) || ALCOHOL_PATTERN.test(itemName);
+  return (
+    /gift card/i.test(itemName) ||
+    ALCOHOL_PATTERN.test(itemName) ||
+    /^join rewards program$/i.test(itemName) ||
+    /^comojoinitem$/i.test(itemName)
+  );
 }
 
 // Online orders are logged in ALL CAPS while in-store orders use Title
