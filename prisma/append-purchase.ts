@@ -64,13 +64,22 @@ async function main() {
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows: unknown[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false });
 
-  console.log("Loading Member roster for Como Member ID lookup...");
-  const members = await prisma.member.findMany({ where: { email: { not: null } }, select: { email: true, comoMemberId: true } });
+  console.log("Loading Member roster for Como Member ID / Membership Key lookup...");
+  const members = await prisma.member.findMany({
+    where: { email: { not: null } },
+    select: { email: true, comoMemberId: true, membershipKey: true },
+  });
   const emailToComoId = new Map<string, string>();
+  const emailToMembershipKey = new Map<string, string>();
   for (const m of members) {
-    if (m.email && m.comoMemberId) emailToComoId.set(m.email.trim().toLowerCase(), m.comoMemberId);
+    if (!m.email) continue;
+    const email = m.email.trim().toLowerCase();
+    if (m.comoMemberId) emailToComoId.set(email, m.comoMemberId);
+    if (m.membershipKey) emailToMembershipKey.set(email, m.membershipKey);
   }
-  console.log(`Loaded ${emailToComoId.size} Como Member ID mappings from the roster.`);
+  console.log(
+    `Loaded ${emailToComoId.size} Como Member ID and ${emailToMembershipKey.size} Membership Key mappings from the roster.`
+  );
 
   const unresolvedLocationIds = new Set<string>();
   const datesInFile = new Set<number>();
@@ -81,6 +90,7 @@ async function main() {
     phone: string;
     email: string;
     comoMemberId: string | null;
+    membershipKey: string | null;
     ticketDate: Date;
     location: string;
     itemName: string;
@@ -98,6 +108,7 @@ async function main() {
 
     const comoMemberId = emailToComoId.get(email) ?? null;
     if (!comoMemberId) unmatchedComoId++;
+    const membershipKey = emailToMembershipKey.get(email) ?? null;
 
     const ticketDate = excelDateToJSDate(r[4] as number);
     datesInFile.add(ticketDate.getTime());
@@ -108,6 +119,7 @@ async function main() {
       phone: (r[2] as string)?.trim() ?? "",
       email,
       comoMemberId,
+      membershipKey,
       ticketDate,
       location,
       itemName: (r[5] as string)?.trim() ?? "",
