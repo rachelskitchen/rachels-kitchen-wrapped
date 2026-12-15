@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { findMenuEntry, findMenuImage } from "./menu-images";
+import { findMenuEntry, findMenuImage, isCateringMenuEntry } from "./menu-images";
 import itemRecommendations from "./item-recommendations.json";
 
 const prisma = new PrismaClient();
@@ -205,7 +205,10 @@ export type MemberWrapped = {
   distinctItemsCount: number;
   favoriteItem: string;
   favoriteItemImage: string | null;
-  topItems: { name: string; count: number }[];
+  // isCatering marks a catering tray/platter (e.g. "Pan Pasta," "Sandwiches &
+  // Wraps") so the page can label it "Catering: X" instead of presenting a
+  // bulk office order as someone's personal favorite dish.
+  topItems: { name: string; count: number; isCatering: boolean }[];
   favoriteLocation: string;
   locationsVisited: number;
   locationStyle: string;
@@ -252,8 +255,10 @@ export function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
 // a ticket with no priced lines and no dish-keyword match either just
 // counts every line, aside from bare size labels ("Medium (16 oz)"),
 // which are never a real item on their own.
-export function countItems(tickets: Map<string, Ticket>): Map<string, { display: string; count: number }> {
-  const itemCounts = new Map<string, { display: string; count: number }>();
+export function countItems(
+  tickets: Map<string, Ticket>
+): Map<string, { display: string; count: number; isCatering: boolean }> {
+  const itemCounts = new Map<string, { display: string; count: number; isCatering: boolean }>();
   const countItem = (name: string) => {
     // The same dish can be logged under slightly different raw names
     // across tickets (seen in practice: "Smoked Turkey & Avocado" on one
@@ -269,7 +274,7 @@ export function countItems(tickets: Map<string, Ticket>): Map<string, { display:
     if (existing) {
       existing.count += 1;
     } else {
-      itemCounts.set(key, { display: toTitleCase(resolved), count: 1 });
+      itemCounts.set(key, { display: toTitleCase(resolved), count: 1, isCatering: isCateringMenuEntry(resolved) });
     }
   };
   for (const ticket of tickets.values()) {
@@ -341,7 +346,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     .map(([, v]) => v)
     .sort(compareByCountThenName)
     .slice(0, 5)
-    .map((i) => ({ name: i.display, count: i.count }));
+    .map((i) => ({ name: i.display, count: i.count, isCatering: i.isCatering }));
 
   const locationVisits = new Map<string, number>();
   for (const ticket of tickets.values()) {
@@ -491,7 +496,10 @@ export async function getMemberVisitPattern(memberIdentifier: string): Promise<M
   };
 }
 
-export type CollageItem = { name: string; count: number; image: string | null };
+// isCatering marks a catering tray/platter (e.g. "Pan Pasta," "Sandwiches &
+// Wraps") so the collage image can label it "Catering: X" instead of
+// presenting a bulk office order as someone's personal favorite dish.
+export type CollageItem = { name: string; count: number; image: string | null; isCatering: boolean };
 
 export type MemberCollageData = {
   firstName: string;
@@ -536,7 +544,7 @@ export async function getMemberCollageData(
 
   const items: CollageItem[] = ranked
     .slice(0, limit)
-    .map(({ display, count }) => ({ name: display, count, image: findMenuImage(display) }));
+    .map(({ display, count, isCatering }) => ({ name: display, count, image: findMenuImage(display), isCatering }));
 
   const locationVisits = new Map<string, number>();
   for (const ticket of tickets.values()) {

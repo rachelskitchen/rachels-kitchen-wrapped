@@ -150,3 +150,25 @@ export function findMenuImage(itemName: string): string | null {
   const entry = findMenuEntry(itemName);
   return entry ? `/menu-images/${entry.file}` : null;
 }
+
+// The catering-site entries above (cater.rachelskitchen.com), named exactly,
+// not pattern-matched, since nothing else registered happens to share these
+// names. Used to label a Top Item as a catering tray rather than a personal
+// dish choice, and (see prisma/generate-item-recommendations.ts) to keep a
+// catering tray out of "popular with fans of X" - suggesting one to try next
+// year makes no sense for a personal recommendation.
+const CATERING_ENTRY_NAMES = new Set([
+  "Breakfast Burritos & Wraps",
+  "Breakfast Wrap Platter",
+  "Traditional Breakfast",
+  "Sandwiches & Wraps",
+  "Wrap Platter & Salad",
+  "Pasta Serves",
+  "Pan Pasta",
+  "Pasta Package",
+  "Dinner Pasta",
+]);
+
+export function isCateringMenuEntry(entryName: string): boolean {
+  return CATERING_ENTRY_NAMES.has(entryName);
+}

@@ -181,7 +181,7 @@ export default async function MemberOfferPage({
           <div className="mt-1 flex flex-col items-center gap-1">
             {wrapped.topItems.map((item) => (
               <p key={item.name} className="font-display text-xl font-extrabold text-brand">
-                {item.name}
+                {item.isCatering ? `Catering: ${item.name}` : item.name}
               </p>
             ))}
           </div>

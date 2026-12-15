@@ -44,6 +44,12 @@ const HOLIDAY_CARD = { left: 404, top: 614, width: 636, height: 413 };
 function truncateName(name: string, maxLength: number): string {
   return name.length > maxLength ? `${name.slice(0, maxLength - 1).trimEnd()}…` : name;
 }
+// A catering tray/platter ("Pan Pasta," "Sandwiches & Wraps") gets this
+// prefix wherever its name is shown as a Top Item, so it reads as the office
+// order it was rather than a personal favorite dish.
+function labelFor(item: { name: string; isCatering: boolean }): string {
+  return item.isCatering ? `Catering: ${item.name}` : item.name;
+}
 // The real "12 Days of Rachel's" campaign palette — this image now sits in
 // a plain white card on the member-offer page, so it carries its own full
 // Red canvas rather than blending into a translucent card background.
@@ -342,6 +348,7 @@ export async function GET(request: NextRequest) {
       name: i.name,
       count: i.count,
       image: i.image ? await loadImageDataUri(i.image.replace(/^\//, ""), mimeForPath(i.image)) : null,
+      isCatering: i.isCatering,
     }))
   );
   // A real tie for #1 - not just "close," the exact same count - has no
@@ -528,7 +535,7 @@ export async function GET(request: NextRequest) {
                     textAlign: "center",
                   }}
                 >
-                  {truncateName(item.name, 40)}
+                  {truncateName(labelFor(item), 40)}
                 </div>
               ))}
             </div>
@@ -608,7 +615,7 @@ export async function GET(request: NextRequest) {
                           color: TEXT_COLOR,
                         }}
                       >
-                        {truncateName(item.name, tiedNameMaxLength)}
+                        {truncateName(labelFor(item), tiedNameMaxLength)}
                       </div>
                     </div>
                   ))}
@@ -679,7 +686,7 @@ export async function GET(request: NextRequest) {
                   lineHeight: 1.15,
                 }}
               >
-                {truncateName(hero.name, 34)}
+                {truncateName(labelFor(hero), 34)}
               </div>
             </div>
           </div>
@@ -735,7 +742,7 @@ export async function GET(request: NextRequest) {
                     lineHeight: 1.15,
                   }}
                 >
-                  {truncateName(hero.name, 34)}
+                  {truncateName(labelFor(hero), 34)}
                 </div>
               </div>
             </div>
@@ -784,7 +791,7 @@ export async function GET(request: NextRequest) {
                         color: TEXT_COLOR,
                       }}
                     >
-                      {truncateName(item.name, 34)}
+                      {truncateName(labelFor(item), 34)}
                     </div>
                   </div>
                 ))}
