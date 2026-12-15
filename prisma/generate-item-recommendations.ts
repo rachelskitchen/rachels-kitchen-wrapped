@@ -93,12 +93,22 @@ async function main() {
   const favoriteOf = new Map<string, string>();
   const dishesOf = new Map<string, Map<string, number>>();
   const canonicalDisplay = new Map<string, string>();
+  // The matched photo file, straight from countItems' own resolution - not
+  // re-derived later by calling findMenuEntry again on the already-resolved
+  // display name. That re-lookup isn't guaranteed to find the same entry: a
+  // display override like "Pasta Serves" -> "Pasta" (see menu-images.ts)
+  // only matches by way of "Serves," a word the display itself no longer
+  // carries, so a second lookup on "Pasta" alone would come up empty.
+  const canonicalImage = new Map<string, string | null>();
   for (const [email, purchases] of byEmail) {
     const itemCounts = [...countItems(buildTickets(purchases)).entries()].filter(
       ([key]) => !isExcludedFromTopItems(key)
     );
     if (itemCounts.length === 0) continue;
-    for (const [key, v] of itemCounts) canonicalDisplay.set(key, v.display);
+    for (const [key, v] of itemCounts) {
+      canonicalDisplay.set(key, v.display);
+      canonicalImage.set(key, v.image);
+    }
     const ranked = itemCounts.sort((a, b) => compareByCountThenName(a[1], b[1]));
     favoriteOf.set(email, ranked[0][0]);
     dishesOf.set(email, new Map(ranked.map(([key, v]) => [key, v.count])));
@@ -111,15 +121,14 @@ async function main() {
   // under-MIN_FANS groups, even one a member short of the floor despite
   // having plenty of real fans overall. Grouping by the same photo
   // findMenuEntry already uses fixes that: every raw spelling of one dish
-  // is counted, and recommended from, together. Grouping on the entry's
-  // `file`, not its `name` - the four pasta entries ("Pasta Serves," "Pan
-  // Pasta," "Pasta Package," "Dinner Pasta") are four different names for
-  // one photo, and by `name` they'd still end up as separate groups. A raw
-  // key with no menu match (an off-menu or seasonal item) falls back to
-  // grouping by itself, same as before.
+  // is counted, and recommended from, together. Grouping on the matched
+  // photo file, not the display name - the four pasta entries ("Pasta,"
+  // "Pan Pasta," "Pasta Package," "Dinner Pasta") are four different
+  // display names for one photo, and by name they'd still end up as
+  // separate groups. A raw key with no menu match (an off-menu or seasonal
+  // item) falls back to grouping by itself, same as before.
   function groupKeyOf(rawKey: string): string {
-    const entry = findMenuEntry(canonicalDisplay.get(rawKey) ?? rawKey);
-    return entry ? entry.file : rawKey;
+    return canonicalImage.get(rawKey) ?? rawKey;
   }
 
   const groupMembers = new Map<string, string[]>(); // groupKey -> emails

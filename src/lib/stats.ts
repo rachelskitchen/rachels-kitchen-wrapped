@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { findMenuEntry, findMenuImage, isCateringMenuEntry } from "./menu-images";
+import { findMenuEntry, isCateringMenuEntry } from "./menu-images";
 import itemRecommendations from "./item-recommendations.json";
 
 const prisma = new PrismaClient();
@@ -71,6 +71,39 @@ function isSizeLabel(name: string): boolean {
   return SIZE_LABEL_PATTERN.test(name.trim());
 }
 
+// A catering line sometimes carries its own "Catering" word ("Catering
+// Salad," "Medium Salad Catering"), a batch size ("(Serves Up To 20)," a
+// bare trailing "45-50"), or a per-container unit ("(Per Traveler),"
+// "(Per Gallon)") - a real signal that this is a catering order, but not
+// part of the dish's own name, and without stripping it the same tray
+// ordered in two different batch sizes across visits would count as two
+// different "dishes" instead of one. Run on the RAW name, before
+// findMenuEntry, so a tray whose cleaned name happens to match an ordinary
+// menu item (e.g. "Catering Fruit Salad 17-20" -> "Fruit Salad") still
+// carries its catering signal forward instead of losing it the moment it
+// resolves to a shared name.
+const CATERING_BATCH_PATTERN = /\s*\((?:serves up to \d+|per (?:traveler|gallon))\)/gi;
+const CATERING_WORD_PATTERN = /\bcatering\b/i;
+const TRAILING_SERVING_RANGE_PATTERN = /\s+\d{1,3}-\d{1,3}$/;
+
+function stripCateringNoise(name: string): { clean: string; isCatering: boolean } {
+  let clean = name.replace(CATERING_BATCH_PATTERN, "");
+  let isCatering = clean !== name;
+  if (CATERING_WORD_PATTERN.test(clean)) {
+    clean = clean.replace(CATERING_WORD_PATTERN, "");
+    isCatering = true;
+  }
+  if (TRAILING_SERVING_RANGE_PATTERN.test(clean)) {
+    clean = clean.replace(TRAILING_SERVING_RANGE_PATTERN, "");
+    isCatering = true;
+  }
+  clean = clean
+    .replace(/(\S)\(/g, "$1 (")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return { clean, isCatering };
+}
+
 // A fountain drink refill, a side item (every raw POS name for one starts
 // with "SIDE ", e.g. "SIDE Toast", "SIDE Fries"), or "Chop My Salad" (a
 // modifier line - asking to have an already-ordered salad chopped, not a
@@ -105,7 +138,15 @@ export function isExcludedFromTopItems(normalizedKey: string): boolean {
     // ticket. Counting it as its own separate "favorite dish" would double
     // count the same pasta order as two different items.
     /^gluten[- ]free pasta$/.test(normalizedKey) ||
-    GENERIC_PLATTER_PATTERN.test(normalizedKey)
+    GENERIC_PLATTER_PATTERN.test(normalizedKey) ||
+    // "Yes, I need disposables," "Catering Disposables," "No Disposables" -
+    // a catering order form's own plates/napkins question, never a dish,
+    // confirmed against every "disposable" line in the real data.
+    normalizedKey.includes("disposable") ||
+    // A bare "COOKIES" line rides alongside an already-counted "Assorted
+    // Cookies (serves up to N)" line on every one of its 6 occurrences in
+    // the real data - a redundant category header, not a second dish.
+    normalizedKey === "cookies"
   );
 }
 
@@ -257,24 +298,41 @@ export function buildTickets(purchases: Purchase[]): Map<string, Ticket> {
 // which are never a real item on their own.
 export function countItems(
   tickets: Map<string, Ticket>
-): Map<string, { display: string; count: number; isCatering: boolean }> {
-  const itemCounts = new Map<string, { display: string; count: number; isCatering: boolean }>();
+): Map<string, { display: string; count: number; isCatering: boolean; image: string | null }> {
+  const itemCounts = new Map<string, { display: string; count: number; isCatering: boolean; image: string | null }>();
   const countItem = (name: string) => {
     // The same dish can be logged under slightly different raw names
     // across tickets (seen in practice: "Smoked Turkey & Avocado" on one
     // visit, "Smoked Turkey & Avocado Sandwich" on another, for what's
     // really one order of the same sandwich) - keying on the raw name
     // alone counted those as two different items. Resolving through the
-    // same fuzzy menu match findMenuImage/recommendationsFor already use
-    // folds any such variant back to the one canonical menu name before
-    // it's counted, so this member's "Top Items" shows it once, not twice.
-    const resolved = findMenuEntry(name)?.name ?? name;
+    // same fuzzy menu match countItem's own callers already use folds any
+    // such variant back to the one canonical menu name before it's
+    // counted, so this member's "Top Items" shows it once, not twice.
+    //
+    // The matched entry (name, file) is captured right here, from this one
+    // match against the cleaned raw name - a second, later findMenuEntry
+    // call on the already-resolved display name isn't guaranteed to
+    // rediscover the same entry (a display override like "Pasta Serves" ->
+    // "Pasta" only matches by way of "Serves," a word the display itself no
+    // longer carries).
+    const { clean, isCatering: noiseCatering } = stripCateringNoise(name);
+    const entry = findMenuEntry(clean);
+    const resolved = entry?.name ?? clean;
     const key = normalizeItemKey(resolved);
+    const isCatering = noiseCatering || isCateringMenuEntry(resolved);
+    const image = entry ? `/menu-images/${entry.file}` : null;
     const existing = itemCounts.get(key);
     if (existing) {
       existing.count += 1;
+      // The same dish can show up both as an individual order and, on
+      // another visit, inside a catering tray (e.g. a plain "Fruit Salad"
+      // and a "Catering Fruit Salad 17-20" both resolve here) - once either
+      // occurrence is catering, the merged entry is too, rather than losing
+      // that signal to whichever occurrence happened to be counted first.
+      existing.isCatering = existing.isCatering || isCatering;
     } else {
-      itemCounts.set(key, { display: toTitleCase(resolved), count: 1, isCatering: isCateringMenuEntry(resolved) });
+      itemCounts.set(key, { display: toTitleCase(resolved), count: 1, isCatering, image });
     }
   };
   for (const ticket of tickets.values()) {
@@ -342,9 +400,8 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
   // "3 dishes tried" next to only 2 pictured. Matching Top Items' own
   // filter keeps the stat and the photos always consistent.
   const distinctItemsCount = realDishes.length;
-  const topItems = realDishes
-    .map(([, v]) => v)
-    .sort(compareByCountThenName)
+  const rankedDishes = realDishes.map(([, v]) => v).sort(compareByCountThenName);
+  const topItems = rankedDishes
     .slice(0, 5)
     .map((i) => ({ name: i.display, count: i.count, isCatering: i.isCatering }));
 
@@ -365,7 +422,7 @@ export async function getMemberWrapped(memberIdentifier: string): Promise<Member
     visitCount,
     distinctItemsCount,
     favoriteItem: topItems[0]?.name ?? "No favorite yet",
-    favoriteItemImage: topItems[0] ? findMenuImage(topItems[0].name) : null,
+    favoriteItemImage: rankedDishes[0]?.image ?? null,
     topItems,
     favoriteLocation,
     locationsVisited: locationVisits.size,
@@ -544,7 +601,7 @@ export async function getMemberCollageData(
 
   const items: CollageItem[] = ranked
     .slice(0, limit)
-    .map(({ display, count, isCatering }) => ({ name: display, count, image: findMenuImage(display), isCatering }));
+    .map(({ display, count, isCatering, image }) => ({ name: display, count, image, isCatering }));
 
   const locationVisits = new Map<string, number>();
   for (const ticket of tickets.values()) {

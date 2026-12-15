@@ -2,7 +2,13 @@
 // locally in public/menu-images (many menu items share a generic placeholder
 // photo on the site instead of their own — those are left out here, since a
 // wrong or generic photo is worse than no photo).
-const MENU_IMAGES: { name: string; file: string }[] = [
+// `display`, when set, overrides `name` only in what findMenuEntry/isCatering
+// show or compare - never in the tokens an item name is matched against
+// (those always come from `name`, so a second catering-specific word stays
+// required for a match, exactly as the comment above the pasta entries
+// explains). Used for "Pasta Serves" below, where that second word is only
+// there to earn the match, never meant to be read as part of the dish name.
+const MENU_IMAGES: { name: string; file: string; display?: string }[] = [
   { name: "Breakfast Burritos", file: "breakfast-burritos.jpg" },
   { name: "Breakfast Wrap", file: "breakfast-wrap.jpg" },
   { name: "The Favorite", file: "the-favorite.jpg" },
@@ -95,7 +101,7 @@ const MENU_IMAGES: { name: string; file: string }[] = [
   // together with pasta) - broad enough to catch "Pan Pasta," "Pasta
   // Serves X," and both catering-package namings, narrow enough that a
   // plain pasta dish's name never has that second word.
-  { name: "Pasta Serves", file: "pasta-catering.jpg" },
+  { name: "Pasta Serves", display: "Pasta", file: "pasta-catering.jpg" },
   { name: "Pan Pasta", file: "pasta-catering.jpg" },
   { name: "Pasta Package", file: "pasta-catering.jpg" },
   { name: "Dinner Pasta", file: "pasta-catering.jpg" },
@@ -140,7 +146,7 @@ export function findMenuEntry(itemName: string): { name: string; file: string } 
     const score = overlap / entry.tokens.length;
     if (score < 0.75) continue;
     if (!best || score > best.score || (score === best.score && entry.tokens.length > best.tokenCount)) {
-      best = { name: entry.name, file: entry.file, score, tokenCount: entry.tokens.length };
+      best = { name: entry.display ?? entry.name, file: entry.file, score, tokenCount: entry.tokens.length };
     }
   }
   return best ? { name: best.name, file: best.file } : null;
@@ -163,7 +169,7 @@ const CATERING_ENTRY_NAMES = new Set([
   "Traditional Breakfast",
   "Sandwiches & Wraps",
   "Wrap Platter & Salad",
-  "Pasta Serves",
+  "Pasta",
   "Pan Pasta",
   "Pasta Package",
   "Dinner Pasta",
