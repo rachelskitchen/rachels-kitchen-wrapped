@@ -52,6 +52,16 @@ const DISH_KEYWORDS = [
 // even when nothing else on that ticket matches a dish keyword.
 const SIZE_LABEL_PATTERN = /^(mini|small|medium|regular|large|x-?large)\s*\(/i;
 
+// A bare "Medium Platter (serves up to 15)" or "Large Platter (serves up to
+// 30)" names only a catering tray size, no specific dish - unlike "Cookie
+// Platter," "Dessert Bar Platter," or the breakfast/sandwich-and-wrap
+// platters (e.g. "8-10 Breakfast Burr/Wrap Platter"), which all lead with an
+// actual food name and stay countable. "Lunch/Dinner Platter" is the same
+// problem in a different shape: a meal-time slot, not a dish. Confirmed
+// against every "platter" line in the real data - these are the only ones
+// naming no food at all.
+const GENERIC_PLATTER_PATTERN = /^(mini|small|medium|regular|large|x-?large)\s*platter\b|^lunch\s*\/?\s*dinner\s*platter$/i;
+
 function looksLikeDish(name: string): boolean {
   const lower = name.toLowerCase();
   return DISH_KEYWORDS.some((kw) => lower.includes(kw));
@@ -87,7 +97,15 @@ export function isExcludedFromTopItems(normalizedKey: string): boolean {
     normalizedKey.includes("fountain drink") ||
     normalizedKey.startsWith("side ") ||
     normalizedKey === "chop my salad" ||
-    normalizedKey.includes("curry")
+    normalizedKey.includes("curry") ||
+    // A "Gluten Free Pasta" (or "Gluten-Free Pasta") line is an extra,
+    // smaller tray added alongside an already-ordered Pan Pasta tray, for
+    // guests who need it - confirmed against every occurrence in the real
+    // data, it never appears without a Half/Full Pan Pasta line on the same
+    // ticket. Counting it as its own separate "favorite dish" would double
+    // count the same pasta order as two different items.
+    /^gluten[- ]free pasta$/.test(normalizedKey) ||
+    GENERIC_PLATTER_PATTERN.test(normalizedKey)
   );
 }
 
